@@ -5,3 +5,9 @@ dist/
 
 /android/
 /ios/
+
+# Rohdaten für tools/build_db.py
+tools/data/morph.txt
+tools/data/de.json
+tools/data/lemmas.json
+tools/data/*.db

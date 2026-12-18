@@ -1,21 +1,42 @@
 # QuranLearn
 
-Deutscher Einstieg ins Koranarabische für iOS und Android mit Expo SDK 54 und TypeScript.
+Koranarabisch für Deutschsprachige – für Android und iOS, gebaut mit Expo SDK 54 und TypeScript.
+
+## Inhalt
+
+- **Koran:** alle 114 Suren und 6.236 Verse mit arabischem Text, deutscher Übersetzung und Wort-für-Wort-Ansicht. Tippt man auf ein Wort, erscheinen Bedeutung, Grammatik, Grundform und Aussprache.
+- **Wörter:** alle 4.763 Grundformen des Korans, sortiert nach Häufigkeit, mit Suche (Deutsch oder Arabisch, auch ohne Vokalzeichen) und allen Vorkommen.
+- **Training:** Karteikarten-Prinzip. Fällige Wiederholungen kommen zuerst, dann gemerkte Wörter, dann neue Wörter nach Häufigkeit. Fehler werden nach zehn Minuten wieder fällig, richtige Antworten nach 1, 3, 7, 14 und dann jeweils 30 Tagen.
+- **Lesen:** Weiterlesen an der letzten Stelle, ein Lesezeichen, gelesene Verse und Suren werden markiert. Wörter lassen sich direkt aus dem Vers ins Training übernehmen.
+- **Suche** in allen Versen (Deutsch und Arabisch).
+- **Rezitation** (Mishary Alafasy) Vers für Vers, auf Wunsch fortlaufend, und Aussprache einzelner Wörter. Beides wird online geladen. Die ersten zwölf Lernwörter haben zusätzlich eingebettete Offline-Clips (synthetisch, Piper).
+
+Der Lernstand bleibt lokal auf dem Gerät. Der Fortschritt aus Version 0.1.x wird beim ersten Start übernommen.
 
 ## Start
 
-Mit Node 22 im Projektordner `npm install`, dann `npm start` ausführen. Einen kompatiblen Expo-Client oder Entwicklungsbuild verwenden. Für die Typprüfung `npm run check` ausführen. Die eigenständige Browserdemo QuranLearn.html hat einen getrennten Lernstand.
+Mit Node 22 im Projektordner `npm ci`, dann `npm start`. Prüfen mit `npm run check` (TypeScript) und `npm test`.
 
-## Umfang
+## Android-APK
 
-Die erste Runde kombiniert die zehn häufigsten Einträge der [Lemmaliste des Quranic Arabic Corpus](https://corpus.quran.com/lemmas.jsp). Die Quelle zählt Flexionsformen zusammen und führt Verben separat. Hinzu kommen die zwei häufigsten [Verben](https://corpus.quran.com/verbs.jsp), nach Häufigkeit einsortiert. Die deutschen Lernhilfen geben ausgewählte Bedeutungen wieder. [Al-Fātiḥa 1:2](https://corpus.quran.com/wordbyword.jsp?chapter=1&verse=2) dient als Beispiel für die Wortansicht.
+Mit Node 22, JDK 17 und Android SDK: `npm ci`, `npm test`, `npm run check`, dann `npx expo prebuild --platform android --no-install` und im Ordner `android` `./gradlew :app:assembleRelease`. Die Testversion verwendet die Debug-Signatur des generierten Projekts. Keine Store-Version.
 
-Ein Haken markiert eine zuletzt richtige Antwort. Fehler werden nach zehn Minuten fällig, richtige Antworten nach 1, 3, 7, 14 und dann jeweils 30 Tagen. Die App speichert die erkannten Wörter lokal in SQLite. Die Wiedergabe verwendet lokal eingebettete synthetische Sprachclips (Piper, [Kareem](https://huggingface.co/rhasspy/piper-voices/tree/main/ar/ar_JO/kareem/medium)) und ist keine Rezitation.
+Der Workflow **Android Release** baut das APK bei jeder Änderung von `app.json` auf `main` oder manuell. Gibt es zur Version aus `app.json` noch kein Release, veröffentlicht er `QuranLearn.apk` und `SHA256SUMS.txt`. Für ein neues Update `version` und `android.versionCode` in `app.json` erhöhen.
 
-## Android-Testversion
+## Updates (Android)
 
-Mit Node 22, JDK 17 und Android SDK nach npm ci zuerst npm test und npm run check ausführen. Dann mit npx expo prebuild --platform android --no-install das Android-Projekt erzeugen und im Ordner android mit ./gradlew :app:assembleRelease die APK bauen. Die Testversion verwendet die Debug-Signatur des generierten Projekts. Keine Store-Version.
+Unter Profil lässt sich die tägliche GitHub-Abfrage abschalten. Die App lädt ein Update nur auf Wunsch, vergleicht SHA-256 mit der veröffentlichten Prüfsumme und öffnet die Android-Installation. GitHub erhält dabei nur Netzwerkanfragen, keinen Lernstand.
 
-## Updates ab Android 0.1.2
+## Daten und Quellen
 
-Unter Profil lässt sich die tägliche GitHub-Abfrage beim Start abschalten. Die manuelle Suche bleibt verfügbar. Die App lädt die APK nur auf Wunsch, vergleicht SHA-256 mit der veröffentlichten Prüfsumme und öffnet die Android-Installation. GitHub erhält dabei Netzwerkanfragen ohne Lernstand. Updates benötigen weiterhin eine Bestätigung. Neue Releases müssen QuranLearn.apk und SHA256SUMS.txt enthalten und eine höhere Versionsnummer und einen höheren versionCode verwenden.
+Die Datenbank `assets/quran-v1.db` (SQLite) enthält Suren, Verse, Wörter, Grundformen und Vorkommen. Sie wird mit den Skripten in `tools/` erzeugt:
+
+1. In `tools/data` die Dateien `morph.txt` ([quran-morphology](https://github.com/mustafa0x/quran-morphology), Commit `8f38b39`, Datei `quran-morphology.txt`) und `de.json` ([quran-api](https://github.com/fawazahmed0/quran-api), Branch `1`, `editions/deu-frankbubenheima.json`) ablegen.
+2. In `tools/data` `python3 ../lemmas.py` und danach `python3 ../build_db.py` ausführen.
+3. `quran-v1.db` nach `assets/` kopieren. Bei geänderten Daten Dateinamen und `DATABASE` in `App.tsx` auf eine neue Version setzen, damit installierte Apps die neue Datenbank übernehmen.
+
+- Arabischer Text, Wortgrenzen, Grundformen und Grammatik: [Quranic Arabic Corpus](https://corpus.quran.com) Morphologie 0.4 (GNU GPL), überarbeitet in *quran-morphology*.
+- Deutsche Übersetzung: Frank Bubenheim und Nadeem Elyas, König-Fahd-Komplex, bereitgestellt über [QuranEnc](https://quranenc.com/de/browse/german_bubenheim). Der Text wird unverändert wiedergegeben.
+- Deutsche Wortbedeutungen (`tools/data/gloss.json`) und Grammatikhinweise sind automatisch erstellte Lernhilfen für die Grundformen, keine Übersetzung im Kontext.
+- Schrift: [Amiri Quran](https://fonts.google.com/specimen/Amiri+Quran) (SIL Open Font License).
+- Rezitation: everyayah.com (Alafasy, 128 kbit/s), Wort-Audio: audio.qurancdn.com.

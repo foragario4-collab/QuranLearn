@@ -13,8 +13,8 @@ import * as FS from "expo-file-system/legacy";
 import { File } from "expo-file-system";
 import { digest, CryptoDigestAlgorithm } from "expo-crypto";
 import { startActivityAsync } from "expo-intent-launcher";
-import { expo } from "./app.json";
-import { project, releases, newer, checksum } from "./releases";
+import { expo } from "../app.json";
+import { project, releases, newer, checksum } from "./releases.ts";
 
 async function request(url: string) {
   const c = new AbortController();
@@ -148,6 +148,20 @@ export function Updater({
       working(false);
     }
   }
+  useEffect(() => {
+    // Heruntergeladene Update-Dateien früherer Starts entfernen
+    if (Platform.OS !== "android" || !FS.cacheDirectory) return;
+    const dir = FS.cacheDirectory;
+    FS.readDirectoryAsync(dir)
+      .then((names) =>
+        Promise.all(
+          names
+            .filter((n) => /^QuranLearn-v[\d.]+\.apk$/.test(n))
+            .map((n) => FS.deleteAsync(dir + n, { idempotent: true })),
+        ),
+      )
+      .catch(() => {});
+  }, []);
   useEffect(() => {
     if (
       Platform.OS === "android" &&

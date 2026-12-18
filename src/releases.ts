@@ -1,4 +1,4 @@
-export const project = "foragario4-collab/QuranLearn";
+export const project = "foragario4-collab/quranlearn";
 export const releases = "https://github.com/" + project + "/releases";
 export function newer(tag: string, current: string) {
   if (!/^v\d+\.\d+\.\d+$/.test(tag)) return false;

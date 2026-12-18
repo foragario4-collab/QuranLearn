@@ -1,15 +1,18 @@
-name: Android Release 0.1.2
+name: Android Release
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/release.yml']
+    paths: ['app.json']
 permissions:
   contents: write
+concurrency:
+  group: android-release
+  cancel-in-progress: false
 jobs:
   android:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,6 +24,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Version aus app.json lesen
+        id: version
+        run: |
+          echo "name=$(node -p "require('./app.json').expo.version")" >> "$GITHUB_OUTPUT"
+          echo "code=$(node -p "require('./app.json').expo.android.versionCode")" >> "$GITHUB_OUTPUT"
       - run: npm ci
       - run: npm run check
       - run: npm test
@@ -29,20 +37,28 @@ jobs:
         working-directory: android
       - uses: actions/upload-artifact@v4
         with:
-          name: QuranLearn-Android-arm64
+          name: QuranLearn-${{ steps.version.outputs.name }}-arm64
           path: android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
-
-      - name: Publish verified Android package
+      - name: Geprüftes APK veröffentlichen
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.name }}
+          CODE: ${{ steps.version.outputs.code }}
         run: |
           set -euo pipefail
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "Release v$VERSION existiert bereits – nur das Test-APK wurde hochgeladen."
+            exit 0
+          fi
           cp android/app/build/outputs/apk/release/app-release.apk QuranLearn.apk
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$tools/apksigner" verify QuranLearn.apk
           "$tools/aapt" dump badging QuranLearn.apk > package.txt
-          grep "^package: name='app.quranlearn.mobile' versionCode='3' versionName='0.1.2'" package.txt
+          grep "^package: name='app.quranlearn.mobile' versionCode='$CODE' versionName='$VERSION'" package.txt
           test "$(unzip -Z1 QuranLearn.apk | grep -ic '\.mp3$')" -ge 12
+          test "$(unzip -Z1 QuranLearn.apk | grep -ic 'quran.*v1\.db$')" -ge 1
           sha256sum QuranLearn.apk > SHA256SUMS.txt
-          gh release create v0.1.2 QuranLearn.apk SHA256SUMS.txt --target "$GITHUB_SHA" --latest --title 'QuranLearn 0.1.2 · Updates in der App' --notes 'Android ARM64 · Testversion mit Debug-Signatur. Automatische und manuelle Updates über Profil. Android bestätigt die Installation.'
+          gh release create "v$VERSION" QuranLearn.apk SHA256SUMS.txt --target "$GITHUB_SHA" --latest \
+            --title "QuranLearn $VERSION" \
+            --notes "Android ARM64 · Testversion mit Debug-Signatur. Alle 114 Suren Wort für Wort, alle Grundwörter im Training, Suche, Lesezeichen und Rezitation."
