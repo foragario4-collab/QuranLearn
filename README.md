@@ -1,5 +1,9 @@
 # QuranLearn
 
+**[Android-Testversion direkt herunterladen (APK, ARM64)](https://github.com/foragario4-collab/QuranLearn/releases/latest/download/QuranLearn.apk)**
+
+[Alle Versionen und Prüfsummen](https://github.com/foragario4-collab/QuranLearn/releases) · Testversion mit Debug-Signatur. Nur für Android.
+
 Deutscher Einstieg ins Koranarabische für iOS und Android mit Expo SDK 54 und TypeScript.
 
 ## Start

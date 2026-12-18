@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    paths-ignore: ['.github/workflows/release.yml', '.github/workflows/android.yml', 'README.md']
 permissions:
   contents: read
 jobs:
