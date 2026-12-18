@@ -1,0 +1,48 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>QuranLearn</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff2ef;color:#16201a;font:16px -apple-system,BlinkMacSystemFont,Arial,sans-serif;--g:#286142;--s:#f2f5f2;--w:white;--m:#67736b}
+main,nav{max-width:510px;margin:auto;background:var(--w)}main{min-height:100dvh;padding:36px 23px 115px}nav{position:fixed;bottom:0;left:0;right:0;display:flex;border-top:1px solid #8883;padding:10px 0 16px}
+button,input{color:inherit;background:none;border:none;font:inherit;cursor:pointer;padding:0}button:hover{opacity:.76}nav button{flex:1;font-size:12px;color:var(--m)}svg{display:block;margin:0 auto 5px}small,p{color:var(--m);line-height:1.55}h1{font-size:35px;letter-spacing:-1.4px;margin:6px 0 20px}h2{letter-spacing:-.7px;font-size:21px;margin:28px 0 12px}.green,a{color:var(--g)}.panel,.option,input,.cta{background:var(--s);border-radius:17px;padding:18px;width:100%;margin:6px 0;text-align:left}.cta{background:var(--g);color:var(--w);text-align:center;font-weight:bold}.row{display:flex;align-items:center;text-align:left;gap:14px;width:100%;padding:16px 0;border-bottom:1px solid #8883}.row span{flex:1}bdi{font:32px serif}.big{font:76px serif;text-align:center;padding:35px 0 15px}.center{text-align:center}.ring{width:125px;aspect-ratio:1;border-radius:100%;display:grid;place-items:center;margin:10px auto;background:conic-gradient(var(--g) var(--p),#899b892b 0)}.ring strong{display:grid;place-items:center;background:var(--s);width:105px;height:105px;border-radius:100%;font-size:26px}progress{width:100%;accent-color:var(--g)}.bad{color:#c45339} @media(prefers-color-scheme:dark){body{background:#101612;color:white;--w:#141b16;--s:#222e26;--m:#b6c4ba;--g:#98d5ab}}
+</style><main></main><nav></nav>
+<script>
+const data=[
+['مِنْ','von, aus',3226,'min'],['اللَّه','Allah',2699,'Allāh'],['فِي','in',1701,'fī'],['إِنَّ','wahrlich',1682,'inna'],['عَلَىٰ','auf',1445,'ʿalā'],['الَّذِي','derjenige, der',1442,'alladhī'],['لَا','nicht',1364,'lā'],['مَا','das, was',1266,'mā'],['رَبّ','Herr',975,'rabb'],['إِلَىٰ','zu, bis',742,'ilā']]
+const titles=['Heute','Wörter','Lernen','Koran','Profil'],icons=['M4 10L12 3L20 10V21H4Z M10 21V14H14V21','M12 6Q7 3 2 5V20Q7 18 12 21Q17 18 22 20V5Q17 3 12 6V21','M2 9L12 4L22 9L12 14Z M6 12V17Q12 21 18 17V12','M5 3H19V21H5Z M9 3V12L12 10L15 12V3','M16 8A4 4 0 1 1 8 8A4 4 0 1 1 16 8 M4 21Q4 15 12 15Q20 15 20 21']
+const main=document.querySelector('main'),nav=document.querySelector('nav')
+let known=[],q=0,score=0,locked=false
+try{known=JSON.parse(localStorage.quranLearn||'[]')}catch{}
+const action=(label,fn,cls='cta')=>'<button class="'+cls+'" onclick="'+fn+'">'+label+'</button>'
+function show(html){main.innerHTML=html;scrollTo(0,0)}
+function page(i){
+nav.innerHTML=titles.map((t,j)=>action('<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="'+icons[j]+'"/></svg>'+t,'page('+j+')',i===j?'green':'')).join('')
+let head='<small>QuranLearn</small><h1>'+titles[i]+'</h1>'
+if(i===0)show(head+'<div class="panel center"><small>DEIN WORTSCHATZ</small><div class="ring" style="--p:'+known.length*10+'%"><strong>'+known.length+' / 10</strong></div>Wörter richtig erkannt</div><h2>Die ersten zehn Wörter</h2><p>Lerne die Bedeutung und höre dir die Aussprache an.</p>'+action('Training starten','start()')+'<h2>Koranarabisch</h2>'+action('01　Der bestimmte Artikel　 ›','page(2)','option')+action('02　Ein Vers in vier Wörtern　 ›','page(3)','option'))
+if(i===1){show(head+'<p>Nach Häufigkeit · Auswahl ohne Verben</p><input placeholder="Wort suchen" oninput="list(this.value)"><section></section>');list('')}
+if(i===2)show(head+'<small>LEKTION 1</small><h2>Der bestimmte Artikel</h2><p>Setze <bdi>الـ</bdi> (al-) direkt vor das Hauptwort. So wird aus „ein Buch“ das bestimmte „das Buch“.</p>'+['كِتَابٌ','الْكِتَابُ'].map((w,j)=>'<div class="row"><span>'+['ein Buch','das Buch'][j]+'</span><bdi>'+w+'</bdi></div>').join('')+'<h2>Was bedeutet „der Herr“?</h2>'+action('رَبٌّ','check(false)','option center')+action('الرَّبُّ','check(true)','option center')+'<section></section>')
+if(i===3)show(head+'<small>Al-Fātiḥa · 1:2</small><h2>Tippe auf ein Wort</h2><div class="panel center" dir="rtl">'+['الْحَمْدُ','لِلَّهِ','رَبِّ','الْعَالَمِينَ'].map((w,j)=>action('<bdi>'+w+'</bdi>','verse('+j+')','')).join(' ')+'</div><section></section><p>Sinngemäß bedeutet der Vers „Alles Lob gebührt Allah, dem Herrn der Welten.“</p><a href="https://corpus.quran.com/wordbyword.jsp?chapter=1&verse=2">Vers im Quranic Arabic Corpus</a>')
+if(i===4)show(head+'<h2>'+known.length+' von 10 Wörtern</h2><p>Mindestens einmal richtig erkannt. Der Fortschritt wird lokal gespeichert, sofern dein Browser dies erlaubt.</p><h2>Über die Auswahl</h2><p>Die Rangfolge folgt den ersten zehn Einträgen der Lemmaliste ohne Verben. Die deutschen Kurzangaben zeigen jeweils eine mögliche Bedeutung. Audio nutzt die arabische Systemstimme, sofern verfügbar.</p><a href="https://corpus.quran.com/lemmas.jsp">Quranic Arabic Corpus · Häufigkeiten</a>')
+}
+function verse(i){document.querySelector('section').innerHTML='<h2>'+['das Lob','Allah gebührt','Herr','der Welten'][i]+'</h2>'+['Hier siehst du den Artikel al-.','Das vorangestellte li- drückt hier die Zuordnung aus.','Du kennst rabb aus der Wortliste auf Platz 9.','Auch dieses Wort beginnt mit dem Artikel al-.'][i]}
+function check(ok){document.querySelector('section').innerHTML=ok?'Richtig! Vor r wird das l des Artikels wie r gesprochen.'+action('Weiter zum Vers','page(3)'):'Versuche es noch einmal. Suche den Artikel am Anfang.'}
+function list(s){document.querySelector('section').innerHTML=data.map(([w,d,n,t],j)=>[w,d,t].join(' ').toLowerCase().includes(s.trim().toLowerCase())?action('<small>'+(j+1)+'</small><span><strong>'+d+'</strong><br><small>'+n.toLocaleString('de-DE')+' × '+(known.includes(j)?'✓':'')+'</small></span><bdi>'+w+'</bdi>','detail('+j+')','row'):'').join('')||'Keine Treffer'}
+function card(j){return '<div class="big" dir="rtl">'+data[j][0]+'</div><div class="center">'+action('▷　'+data[j][3],'speak('+j+')','green')+'<small id="audio"></small></div>'}
+function speak(j){let fail=()=>document.querySelector('#audio')?.replaceChildren(' · Audio nicht verfügbar');try{let u=new SpeechSynthesisUtterance(data[j][0]);u.lang='ar-SA';u.onerror=fail;speechSynthesis.speak(u)}catch{fail()}}
+function detail(j){show(action('‹ Wörter','page(1)','green')+card(j)+'<h2 class="center">'+data[j][1]+'</h2>'+action('Nächstes Wort','detail('+((j+1)%10)+')'))}
+function start(){q=score=0;quiz()}
+function quiz(){
+if(q===10){show('<h1>Runde geschafft</h1><h2>'+score+' von 10 richtig</h2>'+action('Noch einmal','start()')+action('Zu Heute','page(0)','option'));return}
+locked=false
+let options=[q,(q+1)%10,(q+4)%10]
+for(let i=2;i;i--){let j=Math.floor(Math.random()*(i+1));[options[i],options[j]]=[options[j],options[i]]}
+show('<small>'+(q+1)+' von 10</small><progress max="10" value="'+(q+1)+'"></progress>'+card(q)+'<h2>Was bedeutet das Wort?</h2>'+options.map(j=>action(data[j][1],'answer('+j+',this)','option')).join('')+'<section></section>')
+}
+function answer(j,el){
+if(locked)return
+locked=true
+if(j===q){score++;if(!known.includes(q))known.push(q);try{localStorage.quranLearn=JSON.stringify(known)}catch{}}
+el.classList.add(j===q?'green':'bad')
+document.querySelector('section').innerHTML=(j===q?'Richtig!':'Richtig wäre „'+data[q][1]+'“.')+action(q===9?'Ergebnis':'Weiter','q++;quiz()')
+document.querySelector('section').scrollIntoView({block:'nearest'})
+}
+page(0)
+</script></html>
