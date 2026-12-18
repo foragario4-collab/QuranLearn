@@ -1,3 +1,4 @@
+import { Updater } from "./Updater";
 import { update, due, type History } from "./review";
 import React, { useState } from "react";
 import {
@@ -94,6 +95,7 @@ const normalize = (s: string) =>
   s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").trim();
 
 export default function App() {
+  const scroll = React.useRef<ScrollView>(null);
   const dark = useColorScheme() === "dark";
   const [bg, ink, muted, green, soft] = dark
     ? ["#121714", "#fff", "#acbbb0", "#9adaae", "#202a23"]
@@ -101,6 +103,10 @@ export default function App() {
   const [tab, go] = useState(0);
   const [query, search] = useState("");
   const [word, pick] = useState(0);
+  React.useEffect(
+    () => scroll.current?.scrollTo({ y: 0, animated: false }),
+    [tab, word],
+  );
   const [answer, setAnswer] = useState<number | null>(null);
   const [options, setOptions] = useState(() => choices(0));
   const [score, count] = useState(0);
@@ -211,11 +217,12 @@ export default function App() {
       <SafeAreaView style={{ flex: 1, backgroundColor: bg }}>
         <StatusBar barStyle={dark ? "light-content" : "dark-content"} />
         <ScrollView
-          key={tab + "-" + word}
+          ref={scroll}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ padding: 23, gap: 16 }}
         >
           {tab < 5 && title(tabs[tab])}
+          <Updater visible={tab === 4} green={green} ink={ink} soft={soft} />
           {tab === 0 && (
             <>
               {note("Dein Wortschatz")}

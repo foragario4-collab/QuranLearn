@@ -23,3 +23,14 @@ test("feedback for unanswered, correct and incorrect choices", () => {
   assert.deepEqual(colors(1), ["neutral", "right", "neutral"]);
   assert.deepEqual(colors(2), ["neutral", "right", "wrong"]);
 });
+import { newer, checksum } from "./releases.ts";
+test("stable upgrades only", () => {
+  assert.ok(newer("v0.1.10", "0.1.2"));
+  for (const tag of ["v0.1.2", "v0.0.9", "v1.0.0-beta", "../bad"])
+    assert.equal(newer(tag, "0.1.2"), false);
+});
+test("checksum is bound to the APK", () => {
+  const hash = "a".repeat(64);
+  assert.equal(checksum(hash + "  QuranLearn.apk\n"), hash);
+  assert.throws(() => checksum(hash + "  other.apk"));
+});

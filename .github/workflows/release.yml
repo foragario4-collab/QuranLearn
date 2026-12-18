@@ -1,4 +1,4 @@
-name: Android Release 0.1.1
+name: Android Release 0.1.2
 on:
   workflow_dispatch:
   push:
@@ -42,7 +42,7 @@ jobs:
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$tools/apksigner" verify QuranLearn.apk
           "$tools/aapt" dump badging QuranLearn.apk > package.txt
-          grep "^package: name='app.quranlearn.mobile' versionCode='2' versionName='0.1.1'" package.txt
+          grep "^package: name='app.quranlearn.mobile' versionCode='3' versionName='0.1.2'" package.txt
           test "$(unzip -Z1 QuranLearn.apk | grep -ic '\.mp3$')" -ge 12
           sha256sum QuranLearn.apk > SHA256SUMS.txt
-          gh release create v0.1.1 QuranLearn.apk SHA256SUMS.txt --target "$GITHUB_SHA" --latest --title 'QuranLearn 0.1.1 · Offline-Audio und Quizfarben' --notes 'Android ARM64 · Testversion mit Debug-Signatur. Zwölf synthetische Sprachclips sind integriert. Richtige Antworten erscheinen grün, falsche rot. Noch nicht auf einem echten Gerät geprüft.'
+          gh release create v0.1.2 QuranLearn.apk SHA256SUMS.txt --target "$GITHUB_SHA" --latest --title 'QuranLearn 0.1.2 · Updates in der App' --notes 'Android ARM64 · Testversion mit Debug-Signatur. Automatische und manuelle Updates über Profil. Android bestätigt die Installation.'

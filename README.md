@@ -15,3 +15,7 @@ Ein Haken markiert eine zuletzt richtige Antwort. Fehler werden nach zehn Minute
 ## Android-Testversion
 
 Mit Node 22, JDK 17 und Android SDK nach npm ci zuerst npm test und npm run check ausführen. Dann mit npx expo prebuild --platform android --no-install das Android-Projekt erzeugen und im Ordner android mit ./gradlew :app:assembleRelease die APK bauen. Die Testversion verwendet die Debug-Signatur des generierten Projekts. Keine Store-Version.
+
+## Updates ab Android 0.1.2
+
+Unter Profil lässt sich die tägliche GitHub-Abfrage beim Start abschalten. Die manuelle Suche bleibt verfügbar. Die App lädt die APK nur auf Wunsch, vergleicht SHA-256 mit der veröffentlichten Prüfsumme und öffnet die Android-Installation. GitHub erhält dabei Netzwerkanfragen ohne Lernstand. Updates benötigen weiterhin eine Bestätigung. Neue Releases müssen QuranLearn.apk und SHA256SUMS.txt enthalten und eine höhere Versionsnummer und einen höheren versionCode verwenden.

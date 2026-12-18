@@ -19,11 +19,14 @@
     ],
     "android": {
       "package": "app.quranlearn.mobile",
-      "versionCode": 2
+      "versionCode": 3,
+      "permissions": [
+        "android.permission.REQUEST_INSTALL_PACKAGES"
+      ]
     },
     "ios": {
       "bundleIdentifier": "app.quranlearn.mobile"
     },
-    "version": "0.1.1"
+    "version": "0.1.2"
   }
 }
