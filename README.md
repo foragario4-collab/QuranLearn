@@ -8,6 +8,10 @@ Mit Node 22 im Projektordner `npm install`, dann `npm start` ausführen. Einen k
 
 ## Umfang
 
-Die erste Runde enthält die ersten zehn Einträge der [Lemmaliste des Quranic Arabic Corpus](https://corpus.quran.com/lemmas.jsp). Die Quelle zählt Flexionsformen zusammen und führt Verben separat. Die Rangfolge gilt nur für diese Liste. Die deutschen Lernhilfen geben ausgewählte Bedeutungen wieder. [Al-Fātiḥa 1:2](https://corpus.quran.com/wordbyword.jsp?chapter=1&verse=2) dient als Beispiel für die Wortansicht.
+Die erste Runde kombiniert die zehn häufigsten Einträge der [Lemmaliste des Quranic Arabic Corpus](https://corpus.quran.com/lemmas.jsp). Die Quelle zählt Flexionsformen zusammen und führt Verben separat. Hinzu kommen die zwei häufigsten [Verben](https://corpus.quran.com/verbs.jsp), nach Häufigkeit einsortiert. Die deutschen Lernhilfen geben ausgewählte Bedeutungen wieder. [Al-Fātiḥa 1:2](https://corpus.quran.com/wordbyword.jsp?chapter=1&verse=2) dient als Beispiel für die Wortansicht.
 
-Ein Haken bedeutet mindestens eine richtige Antwort. Die App speichert die erkannten Wörter lokal in SQLite. Die Wiedergabe verwendet die arabische Systemstimme und ist keine Rezitation.
+Ein Haken markiert eine zuletzt richtige Antwort. Fehler werden nach zehn Minuten fällig, richtige Antworten nach 1, 3, 7, 14 und dann jeweils 30 Tagen. Die App speichert die erkannten Wörter lokal in SQLite. Die Wiedergabe verwendet die arabische Systemstimme und ist keine Rezitation.
+
+## Android-Testversion
+
+Mit Node 22, JDK 17 und Android SDK nach npm ci zuerst npm test und npm run check ausführen. Dann mit npx expo prebuild --platform android --no-install das Android-Projekt erzeugen und im Ordner android mit ./gradlew :app:assembleRelease die APK bauen. Die Testversion verwendet die Debug-Signatur des generierten Projekts. Keine Store-Version.

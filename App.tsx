@@ -1,3 +1,4 @@
+import { update, due, type History } from "./review";
 import React, { useState } from "react";
 import {
   View,
@@ -51,26 +52,52 @@ export default function App() {
   const [answer, setAnswer] = useState<number | null>(null);
   const [options, setOptions] = useState(() => choices(0));
   const [score, count] = useState(0);
-  const [known, save] = useState<number[]>(() =>
-    JSON.parse(Storage.getItemSync("known") || "[]"),
-  );
+  const keys = data.map((row) => row[0]);
+  const [history, save] = useState<History>(() => {
+    const stored = Storage.getItemSync("review-v1");
+    if (stored) return JSON.parse(stored);
+    const old: number[] = JSON.parse(Storage.getItemSync("known") || "[]");
+    const original = keys.filter((k) => k !== "قَالَ" && k !== "كَانَ");
+    return Object.fromEntries(
+      old
+        .filter((i) => original[i])
+        .map((i) => [original[i], { level: 1, due: 0 }]),
+    );
+  });
+  const [now, tick] = useState(Date.now);
+  React.useEffect(() => {
+    const timer = setInterval(() => tick(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+  const pending = due(keys, history, now);
+  const known = keys
+    .map((_, i) => i)
+    .filter((i) => history[keys[i]]?.level > 0);
+  const [queue, setQueue] = useState(keys.map((_, i) => i));
+  const [position, setPosition] = useState(0);
   const [lesson, check] = useState("");
   const [part, select] = useState(0);
-  function question(i: number) {
+  function question(index: number, round = queue) {
+    if (index >= round.length) {
+      go(7);
+      return;
+    }
+    const i = round[index];
+    setPosition(index);
     pick(i);
     setAnswer(null);
     setOptions(choices(i));
-    go(i === data.length ? 7 : 5);
+    go(5);
   }
   function respond(j: number) {
     if (answer !== null) return;
     setAnswer(j);
-    if (j !== word) return;
-    count(score + 1);
-    const next = Array.from(new Set([...known, word]));
+    if (j === word) count(score + 1);
+    const next = update(history, keys[word], j === word, Date.now());
+    tick(Date.now());
     save(next);
     try {
-      Storage.setItemSync("known", JSON.stringify(next));
+      Storage.setItemSync("review-v1", JSON.stringify(next));
     } catch {
       Alert.alert("Fortschritt konnte nicht gespeichert werden.");
     }
@@ -121,10 +148,12 @@ export default function App() {
       />
     </View>
   );
-  const start = () => {
+  const run = (round: number[]) => {
     count(0);
-    question(0);
+    setQueue(round);
+    question(0, round);
   };
+  const start = () => run(keys.map((_, i) => i));
   return (
     <SafeAreaProvider>
       <SafeAreaView style={{ flex: 1, backgroundColor: bg }}>
@@ -140,8 +169,20 @@ export default function App() {
               {note("Dein Wortschatz")}
               {title(known.length + " von " + data.length)}
               {meter(known.length)}
-              {note("Wörter mindestens einmal richtig erkannt")}
+              {note("Wörter zuletzt richtig erkannt")}
               {button("Training starten", start, true)}
+              {pending.length > 0 &&
+                button("Jetzt wiederholen · " + pending.length, () =>
+                  run(pending),
+                )}
+              {Object.keys(history).length > 0 &&
+                !pending.length &&
+                note(
+                  "Nächste Wiederholung am " +
+                    new Date(
+                      Math.min(...Object.values(history).map((h) => h.due)),
+                    ).toLocaleString("de-DE"),
+                )}
               <View style={{ height: 12 }} />
               {note("Koranarabisch")}
               {button("01    Der bestimmte Artikel", () => go(2))}
@@ -150,7 +191,7 @@ export default function App() {
           )}
           {tab === 1 && (
             <>
-              {note("Nach Häufigkeit · Auswahl ohne Verben")}
+              {note("Nach Häufigkeit · inklusive Verben")}
               <TextInput
                 value={query}
                 onChangeText={search}
@@ -273,7 +314,7 @@ export default function App() {
               )}
               {meter(known.length)}
               {note(
-                "Quelle der Häufigkeiten · Quranic Arabic Corpus, Lemmas by Frequency. Die Kurzangaben zeigen eine mögliche Bedeutung. Die Aussprache nutzt die Systemstimme.",
+                "Quelle der Häufigkeiten · Quranic Arabic Corpus, Lemmas by Frequency und Verb Concordance. Die Kurzangaben zeigen eine mögliche Bedeutung. Die Aussprache nutzt die Systemstimme.",
               )}
             </>
           )}
@@ -282,8 +323,9 @@ export default function App() {
               {button(tab === 5 ? "×    Training beenden" : "‹    Wörter", () =>
                 go(tab === 5 ? 0 : 1),
               )}
-              {tab === 5 && note(word + 1 + " von " + data.length)}
-              {tab === 5 && meter(word + 1)}
+              {tab === 5 && note(position + 1 + " von " + queue.length)}
+              {tab === 5 &&
+                meter((data.length * (position + 1)) / queue.length)}
               <Text
                 style={{
                   fontSize: 70,
@@ -331,8 +373,8 @@ export default function App() {
                   )}
                   {answer !== null &&
                     button(
-                      word === data.length - 1 ? "Ergebnis" : "Weiter",
-                      () => question(word + 1),
+                      position === queue.length - 1 ? "Ergebnis" : "Weiter",
+                      () => question(position + 1),
                       true,
                     )}
                 </>
@@ -341,8 +383,8 @@ export default function App() {
           )}
           {tab === 7 && (
             <>
-              {title(score + " von " + data.length + " richtig")}
-              {button("Noch einmal", start, true)}
+              {title(score + " von " + queue.length + " richtig")}
+              {button("Noch einmal", () => run(queue), true)}
               {button("Zu Heute", () => go(0))}
             </>
           )}

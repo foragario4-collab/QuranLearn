@@ -2,8 +2,19 @@
   "expo": {
     "name": "QuranLearn",
     "slug": "quranlearn",
-    "platforms": ["ios", "android"],
+    "platforms": [
+      "ios",
+      "android"
+    ],
     "userInterfaceStyle": "automatic",
-    "plugins": ["expo-sqlite"]
+    "plugins": [
+      "expo-sqlite"
+    ],
+    "android": {
+      "package": "app.quranlearn.mobile"
+    },
+    "ios": {
+      "bundleIdentifier": "app.quranlearn.mobile"
+    }
   }
 }
