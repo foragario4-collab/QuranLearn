@@ -5,6 +5,7 @@ export type Lemma = {
   id: number;
   ar: string;
   de: string;
+  sr: string;
   freq: number;
   root: string;
   pos: string;
@@ -20,14 +21,15 @@ export type Surah = {
   ar: string;
   translit: string;
   de: string;
+  sr: string;
   verses: number;
   place: string;
 };
 
-// [arabisch, Lemma-ID oder -1, kurze Bedeutung, Grammatik]
-export type Word = [string, number, string, string];
+// [arabisch, Lemma-ID oder -1, Bedeutung (de), Grammatik (de), Bedeutung (sr), Grammatik (sr)]
+export type Word = [string, number, string, string, string, string];
 
-export type Verse = { s: number; a: number; ar: string; de: string; words: string };
+export type Verse = { s: number; a: number; ar: string; de: string; sr: string; words: string };
 
 type Data = {
   lemmas: Lemma[];
@@ -43,10 +45,10 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const db = useSQLiteContext();
   const value = useMemo<Data>(() => {
     const lemmas = db.getAllSync<Lemma>(
-      "SELECT id, ar, de, freq, root, pos, s, a, w, form, norm FROM lemmas ORDER BY id",
+      "SELECT id, ar, de, sr, freq, root, pos, s, a, w, form, norm FROM lemmas ORDER BY id",
     );
     const surahs = db.getAllSync<Surah>(
-      "SELECT id, ar, translit, de, verses, place FROM surahs ORDER BY id",
+      "SELECT id, ar, translit, de, sr, verses, place FROM surahs ORDER BY id",
     );
     return {
       lemmas,

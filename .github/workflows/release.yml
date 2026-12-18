@@ -62,4 +62,4 @@ jobs:
           sha256sum QuranLearn.apk > SHA256SUMS.txt
           gh release create "v$VERSION" QuranLearn.apk SHA256SUMS.txt --target "$GITHUB_SHA" --latest \
             --title "QuranLearn $VERSION" \
-            --notes "Android ARM64 · Testversion mit Debug-Signatur. Alle 114 Suren Wort für Wort, alle Grundwörter im Training, Suche, Lesezeichen und Rezitation."
+            --notes "Android ARM64 · Testversion mit Debug-Signatur. Deutsch und Serbisch (Latinica/Ćirilica), alle 114 Suren Wort für Wort, alle Grundwörter im Training, Suche, Lesezeichen und Rezitation."

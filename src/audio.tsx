@@ -6,6 +6,7 @@ import {
   useAudioPlayerStatus,
   type AudioSource,
 } from "expo-audio";
+import { useI18n } from "./i18n.tsx";
 
 type Audio = {
   /** Spielt eine Quelle ab; erneutes Tippen auf dieselbe Quelle stoppt sie. */
@@ -20,6 +21,9 @@ type Audio = {
 const AudioContext = createContext<Audio | null>(null);
 
 export function AudioProvider({ children }: { children: React.ReactNode }) {
+  const { s } = useI18n();
+  const text = useRef(s);
+  text.current = s;
   const player = useAudioPlayer(null);
   const status = useAudioPlayerStatus(player);
   const [current, setCurrent] = useState<string | null>(null);
@@ -72,15 +76,12 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
           timer.current = setTimeout(() => {
             if (currentRef.current === key && !player.playing) {
               stop();
-              Alert.alert(
-                "Wiedergabe nicht möglich",
-                "Die Rezitation wird online geladen. Prüfe deine Internetverbindung.",
-              );
+              Alert.alert(text.current.noPlayback, text.current.noPlaybackText);
             }
           }, 15000);
         } catch {
           stop();
-          Alert.alert("Wiedergabe fehlgeschlagen", "Bitte versuche es erneut.");
+          Alert.alert(text.current.playbackFailed, text.current.tryAgain);
         }
       })();
     },

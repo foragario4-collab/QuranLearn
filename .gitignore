@@ -11,3 +11,4 @@ tools/data/morph.txt
 tools/data/de.json
 tools/data/lemmas.json
 tools/data/*.db
+tools/data/sr.json

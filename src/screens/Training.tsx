@@ -5,13 +5,15 @@ import { useStore } from "../store.tsx";
 import { lemmaSource, useNav } from "../nav.tsx";
 import { useAudio } from "../audio.tsx";
 import { useTheme } from "../theme.tsx";
+import { useI18n } from "../i18n.tsx";
 import { choices } from "../progress.ts";
 import { feedback } from "../feedback.ts";
-import { posName, shuffle } from "../text.ts";
-import { Arabic, Back, Button, IconButton, Meter, Note, Screen, Title } from "../ui.tsx";
+import { formatCount, posName, shuffle } from "../text.ts";
+import { Arabic, Back, Button, Card, IconButton, Meter, Note, Screen, Section, Title } from "../ui.tsx";
 
 export function Training({ ids, title }: { ids: number[]; title: string }) {
   const t = useTheme();
+  const { s, locale, pick } = useI18n();
   const { byId, lemmas } = useData();
   const { answer: save } = useStore();
   const { pop, push } = useNav();
@@ -26,16 +28,16 @@ export function Training({ ids, title }: { ids: number[]; title: string }) {
   const done = index >= queue.length;
   const lemma = done ? undefined : byId.get(queue[index]);
   const options = useMemo(
-    () => (lemma ? choices(lemma, lemmas) : []),
-    [lemma, index, lemmas],
+    () => (lemma ? choices(lemma, lemmas, Math.random, (e) => pick(e.de, e.sr ?? e.de)) : []),
+    [lemma, index, lemmas, pick],
   );
 
   function respond(id: number) {
     if (picked !== null || !lemma) return;
     setPicked(id);
     const right = id === lemma.id;
-    if (right) setScore((s) => s + 1);
-    else setWrong((w) => [...w, lemma.id]);
+    if (right) setScore((n) => n + 1);
+    else setWrong((w) => (w.includes(lemma.id) ? w : [...w, lemma.id]));
     save(lemma.ar, right);
   }
 
@@ -56,20 +58,38 @@ export function Training({ ids, title }: { ids: number[]; title: string }) {
   if (done) {
     return (
       <Screen>
-        <Back label="Heute" onPress={pop} />
-        <Title>
-          {score} von {queue.length} richtig
-        </Title>
+        <Back label={s.today} onPress={pop} />
+        <Title>{s.ofRight(score, queue.length)}</Title>
         <Meter value={queue.length ? score / queue.length : 0} />
-        <Note>
-          {wrong.length
-            ? "Falsche Antworten kommen in zehn Minuten wieder dran."
-            : "Alles richtig. Die Wörter kommen nach und nach zur Wiederholung."}
-        </Note>
+        <Note>{wrong.length ? s.wrongComeBack : s.allRight}</Note>
         {wrong.length > 0 && (
-          <Button primary label="Fehler wiederholen" onPress={() => restart(wrong)} />
+          <>
+            <Card style={{ gap: 0, paddingVertical: 6 }}>
+              {wrong.map((id, i) => {
+                const l = byId.get(id);
+                if (!l) return null;
+                return (
+                  <View
+                    key={id}
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 12,
+                      paddingVertical: 8,
+                      borderTopWidth: i ? 1 : 0,
+                      borderColor: t.line,
+                    }}
+                  >
+                    <Text style={{ flex: 1, color: t.ink, fontSize: 16 }}>{pick(l.de, l.sr)}</Text>
+                    <Arabic size={26}>{l.ar}</Arabic>
+                  </View>
+                );
+              })}
+            </Card>
+            <Button primary label={s.retestWrong(wrong.length)} onPress={() => restart(wrong)} />
+          </>
         )}
-        <Button icon="checkmark" label="Fertig" onPress={pop} />
+        <Button icon="checkmark" label={s.done} onPress={pop} />
       </Screen>
     );
   }
@@ -78,10 +98,8 @@ export function Training({ ids, title }: { ids: number[]; title: string }) {
 
   return (
     <Screen>
-      <Back label="Training beenden" onPress={pop} />
-      <Note>
-        {title} · {index + 1} von {queue.length}
-      </Note>
+      <Back label={s.endTraining} onPress={pop} />
+      <Note>{s.progress(title, index + 1, queue.length)}</Note>
       <Meter value={(index + (picked !== null ? 1 : 0)) / queue.length} />
       <View style={{ alignItems: "center", paddingVertical: 6 }}>
         <Arabic size={60} center>
@@ -91,26 +109,27 @@ export function Training({ ids, title }: { ids: number[]; title: string }) {
           <IconButton
             icon={audio.current === key && audio.playing ? "volume-high" : "play-circle-outline"}
             busy={audio.current === key && audio.loading}
-            label="Aussprache anhören"
+            label={s.listen}
             onPress={() => audio.play(key, lemmaSource(lemma, lemmas))}
             size={30}
           />
-          <Text style={{ color: t.muted, fontSize: 15 }}>{posName(lemma.pos)}</Text>
+          <Text style={{ color: t.muted, fontSize: 15 }}>{posName(lemma.pos, s.pos)}</Text>
         </View>
       </View>
-      <Note>Was bedeutet das Wort?</Note>
+      <Section>{s.question}</Section>
       {options.map((id) => {
         const option = byId.get(id);
         if (!option) return null;
         const state = feedback(id, lemma.id, picked);
         const right = state === "right";
         const bad = state === "wrong";
+        const label = pick(option.de, option.sr);
         return (
           <Pressable
             key={id}
             disabled={picked !== null}
             accessibilityRole="button"
-            accessibilityLabel={option.de + (right ? ", richtig" : bad ? ", falsch" : "")}
+            accessibilityLabel={label + (right ? ", " + s.right : bad ? ", " + s.wrong : "")}
             onPress={() => respond(id)}
             style={({ pressed }) => ({
               minHeight: 56,
@@ -123,22 +142,18 @@ export function Training({ ids, title }: { ids: number[]; title: string }) {
             })}
           >
             <Text style={{ color: right || bad ? "#ffffff" : t.ink, fontWeight: "600", fontSize: 17 }}>
-              {(right ? "✓  " : bad ? "✕  " : "") + option.de}
+              {label}
             </Text>
           </Pressable>
         );
       })}
       {picked !== null && (
         <>
-          <Button
-            primary
-            label={index === queue.length - 1 ? "Ergebnis" : "Weiter"}
-            onPress={next}
-          />
+          <Button primary label={index === queue.length - 1 ? s.result : s.next} onPress={next} />
           <Button
             icon="book-outline"
-            label="Wort im Koran ansehen"
-            detail={lemma.freq + " Vorkommen"}
+            label={s.showInQuran}
+            detail={s.occurrences(formatCount(lemma.freq, locale))}
             onPress={() => push({ name: "word", id: lemma.id })}
           />
         </>

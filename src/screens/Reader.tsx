@@ -8,9 +8,10 @@ import { useNav } from "../nav.tsx";
 import { useAudio } from "../audio.tsx";
 import { useTheme } from "../theme.tsx";
 import { formatCount, verseAudio, wordAudio } from "../text.ts";
+import { useI18n } from "../i18n.tsx";
 import { Arabic, Back, Button, Card, IconButton, Note, PAD, Title } from "../ui.tsx";
 
-type Row = { a: number; ar: string; de: string; words: Word[] };
+type Row = { a: number; ar: string; text: string; words: Word[] };
 type Selection = { a: number; w: number; word: Word };
 
 const VerseItem = React.memo(function VerseItem({
@@ -37,6 +38,7 @@ const VerseItem = React.memo(function VerseItem({
   onBookmark: (a: number) => void;
 }) {
   const t = useTheme();
+  const { s: tx, serbian, sx } = useI18n();
   return (
     <View style={{ paddingHorizontal: PAD, paddingVertical: 16, gap: 12 }}>
       <View style={{ flexDirection: "row", alignItems: "center" }}>
@@ -52,7 +54,12 @@ const VerseItem = React.memo(function VerseItem({
           }}
         >
           <Text
-            style={{ color: focus ? t.onGreen : t.ink, fontSize: 14, fontWeight: "600", fontVariant: ["tabular-nums"] }}
+            style={{
+              color: focus ? t.onGreen : t.ink,
+              fontSize: 14,
+              fontWeight: "600",
+              fontVariant: ["tabular-nums"],
+            }}
           >
             {s}:{row.a}
           </Text>
@@ -61,23 +68,24 @@ const VerseItem = React.memo(function VerseItem({
         <IconButton
           icon={playing ? "stop-circle" : "play-circle-outline"}
           busy={loading}
-          label={playing ? "Rezitation stoppen" : `Vers ${row.a} anhören`}
+          label={playing ? tx.stopRecitation : tx.playVerse(row.a)}
           onPress={() => onPlay(row.a)}
         />
         <IconButton
           icon={bookmarked ? "bookmark" : "bookmark-outline"}
-          label={bookmarked ? "Lesezeichen entfernen" : "Lesezeichen setzen"}
+          label={bookmarked ? tx.removeBookmark : tx.setBookmark}
           onPress={() => onBookmark(row.a)}
         />
       </View>
       <View style={{ flexDirection: "row-reverse", flexWrap: "wrap", rowGap: 6, columnGap: 2 }}>
         {row.words.map((word, i) => {
           const active = selected === i;
+          const gloss = serbian ? sx(word[4]) : word[2];
           return (
             <Pressable
               key={i}
               accessibilityRole="button"
-              accessibilityLabel={word[2] || "Wort " + (i + 1)}
+              accessibilityLabel={gloss || tx.wordN(i + 1)}
               onPress={() => onWord(row.a, i, word)}
               style={({ pressed }) => ({
                 alignItems: "center",
@@ -91,25 +99,34 @@ const VerseItem = React.memo(function VerseItem({
               <Arabic size={27} center color={active ? t.green : t.ink}>
                 {word[0]}
               </Arabic>
-              {!!word[2] && (
+              {!!gloss && (
                 <Text
                   numberOfLines={2}
                   style={{ color: t.muted, fontSize: 12, lineHeight: 15, textAlign: "center", maxWidth: 112 }}
                 >
-                  {word[2]}
+                  {gloss}
                 </Text>
               )}
             </Pressable>
           );
         })}
       </View>
-      <Text style={{ color: t.ink, fontSize: 16, lineHeight: 24 }}>{row.de}</Text>
+      <Text style={{ color: t.ink, fontSize: 16, lineHeight: 24 }}>{row.text}</Text>
     </View>
   );
 });
 
-function WordSheet({ s, selection, onClose }: { s: number; selection: Selection | null; onClose: () => void }) {
+function WordSheet({
+  s,
+  selection,
+  onClose,
+}: {
+  s: number;
+  selection: Selection | null;
+  onClose: () => void;
+}) {
   const t = useTheme();
+  const { s: tx, serbian, sx, pick, locale } = useI18n();
   const insets = useSafeAreaInsets();
   const { byId } = useData();
   const { marked, toggleMark, history } = useStore();
@@ -120,10 +137,22 @@ function WordSheet({ s, selection, onClose }: { s: number; selection: Selection 
   const key = selection ? `w:${s}:${selection.a}:${selection.w}` : "";
   const isMarked = !!lemma && marked.includes(lemma.ar);
   const known = !!lemma && (history[lemma.ar]?.level ?? 0) > 0;
+  const gloss = word ? (serbian ? sx(word[4]) : word[2]) : "";
+  const grammar = word ? (serbian ? sx(word[5]) : word[3]) : "";
 
   return (
-    <Modal visible={!!selection} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable accessibilityLabel="Schließen" style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.35)" }} onPress={onClose} />
+    <Modal
+      visible={!!selection}
+      transparent
+      animationType="slide"
+      onRequestClose={onClose}
+      statusBarTranslucent
+    >
+      <Pressable
+        accessibilityLabel={tx.close}
+        style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.35)" }}
+        onPress={onClose}
+      />
       {selection && word && (
         <View
           style={{
@@ -135,13 +164,15 @@ function WordSheet({ s, selection, onClose }: { s: number; selection: Selection 
             gap: 14,
           }}
         >
-          <View style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: t.line }} />
+          <View
+            style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: t.line }}
+          />
           <View style={{ flexDirection: "row", alignItems: "center" }}>
             <Text style={{ color: t.muted, fontSize: 14 }}>
-              {s}:{selection.a} · Wort {selection.w + 1}
+              {s}:{selection.a} · {tx.wordN(selection.w + 1)}
             </Text>
             <View style={{ flex: 1 }} />
-            <IconButton icon="close" label="Schließen" onPress={onClose} color={t.muted} />
+            <IconButton icon="close" label={tx.close} onPress={onClose} color={t.muted} />
           </View>
           <Arabic size={46} center>
             {word[0]}
@@ -150,22 +181,29 @@ function WordSheet({ s, selection, onClose }: { s: number; selection: Selection 
             <IconButton
               icon={audio.current === key && audio.playing ? "volume-high" : "play-circle-outline"}
               busy={audio.current === key && audio.loading}
-              label="Wort anhören"
+              label={tx.playWord}
               onPress={() => audio.play(key, wordAudio(s, selection.a, selection.w + 1))}
               size={30}
             />
             <View style={{ flexShrink: 1 }}>
-              <Title size={24}>{word[2] || "–"}</Title>
+              <Title size={24}>{gloss || "–"}</Title>
             </View>
           </View>
-          {!!word[3] && <Note style={{ textAlign: "center" }}>{word[3]}</Note>}
+          {!!grammar && <Note style={{ textAlign: "center" }}>{grammar}</Note>}
           {lemma && (
             <Card style={{ gap: 6 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={{ color: t.muted, fontSize: 13 }}>Grundform{known ? " · gelernt ✓" : ""}</Text>
-                  <Text style={{ color: t.ink, fontSize: 17, fontWeight: "600" }}>{lemma.de}</Text>
-                  <Text style={{ color: t.muted, fontSize: 14 }}>{formatCount(lemma.freq)} × im Koran</Text>
+                  <Text style={{ color: t.muted, fontSize: 13 }}>
+                    {tx.baseForm}
+                    {known ? tx.learnedMark : ""}
+                  </Text>
+                  <Text style={{ color: t.ink, fontSize: 17, fontWeight: "600" }}>
+                    {pick(lemma.de, lemma.sr)}
+                  </Text>
+                  <Text style={{ color: t.muted, fontSize: 14 }}>
+                    {tx.inQuran(formatCount(lemma.freq, locale))}
+                  </Text>
                 </View>
                 <Arabic size={30}>{lemma.ar}</Arabic>
               </View>
@@ -176,12 +214,12 @@ function WordSheet({ s, selection, onClose }: { s: number; selection: Selection 
               <Button
                 primary={!isMarked}
                 icon={isMarked ? "bookmark" : "bookmark-outline"}
-                label={isMarked ? "Gemerkt – entfernen" : "Zum Lernen merken"}
+                label={isMarked ? tx.markedRemove : tx.markToLearn}
                 onPress={() => toggleMark(lemma.ar)}
               />
               <Button
                 icon="information-circle-outline"
-                label="Alle Vorkommen ansehen"
+                label={tx.allOccurrences}
                 onPress={() => {
                   onClose();
                   push({ name: "word", id: lemma.id });
@@ -197,6 +235,7 @@ function WordSheet({ s, selection, onClose }: { s: number; selection: Selection 
 
 export function Reader({ s, a }: { s: number; a?: number }) {
   const t = useTheme();
+  const { s: tx, pick, verse } = useI18n();
   const db = useSQLiteContext();
   const { surahs } = useData();
   const { bookmark, setBookmark, setLastRead, markRead } = useStore();
@@ -210,9 +249,9 @@ export function Reader({ s, a }: { s: number; a?: number }) {
   const rows = useMemo<Row[]>(
     () =>
       db
-        .getAllSync<Verse>("SELECT s, a, ar, de, words FROM verses WHERE s = ? ORDER BY a", [s])
-        .map((v) => ({ a: v.a, ar: v.ar, de: v.de, words: JSON.parse(v.words) as Word[] })),
-    [db, s],
+        .getAllSync<Verse>("SELECT s, a, ar, de, sr, words FROM verses WHERE s = ? ORDER BY a", [s])
+        .map((v) => ({ a: v.a, ar: v.ar, text: verse(v.de, v.sr), words: JSON.parse(v.words) as Word[] })),
+    [db, s, verse],
   );
 
   // Zum gewünschten Vers springen
@@ -265,7 +304,10 @@ export function Reader({ s, a }: { s: number; a?: number }) {
   const stop = audio.stop;
   useEffect(() => () => stop(), [stop]);
 
-  const onWord = useCallback((verse: number, w: number, word: Word) => setSelection({ a: verse, w, word }), []);
+  const onWord = useCallback(
+    (verse: number, w: number, word: Word) => setSelection({ a: verse, w, word }),
+    [],
+  );
   const onBookmark = useCallback(
     (verse: number) => {
       const same = bookmark && bookmark.s === s && bookmark.a === verse;
@@ -277,12 +319,12 @@ export function Reader({ s, a }: { s: number; a?: number }) {
   if (!surah) return null;
   const header = (
     <View style={{ padding: PAD, paddingTop: 8, paddingBottom: 4, gap: 10 }}>
-      <Back label="Zurück" onPress={pop} />
+      <Back label={tx.back} onPress={pop} />
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
         <View style={{ flex: 1, gap: 4 }}>
-          <Title size={28}>{surah.de}</Title>
+          <Title size={28}>{pick(surah.de, surah.sr)}</Title>
           <Note>
-            Sure {surah.id} · {surah.translit} · {surah.verses} Verse · {surah.place}
+            {tx.surahMeta(surah.id, surah.translit, surah.verses, tx.places[surah.place] ?? surah.place)}
           </Note>
         </View>
         <Arabic size={30}>{surah.ar}</Arabic>
@@ -292,10 +334,10 @@ export function Reader({ s, a }: { s: number; a?: number }) {
           <Arabic size={28} center>
             بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
           </Arabic>
-          <Note style={{ textAlign: "center", fontSize: 15 }}>Im Namen Allahs, des Allerbarmers, des Barmherzigen</Note>
+          <Note style={{ textAlign: "center", fontSize: 15 }}>{tx.basmala}</Note>
         </Card>
       )}
-      <Note style={{ fontSize: 14 }}>Tippe auf ein Wort für Bedeutung, Grammatik und Aussprache.</Note>
+      <Note style={{ fontSize: 14 }}>{tx.tapHint}</Note>
     </View>
   );
 
@@ -306,7 +348,9 @@ export function Reader({ s, a }: { s: number; a?: number }) {
         data={rows}
         keyExtractor={(r) => String(r.a)}
         ListHeaderComponent={header}
-        ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: t.line, marginHorizontal: PAD }} />}
+        ItemSeparatorComponent={() => (
+          <View style={{ height: 1, backgroundColor: t.line, marginHorizontal: PAD }} />
+        )}
         initialNumToRender={Math.min(20, Math.max(8, (a ?? 1) + 2))}
         maxToRenderPerBatch={8}
         windowSize={9}

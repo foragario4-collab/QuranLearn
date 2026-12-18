@@ -6,6 +6,7 @@ import { useStore } from "../store.tsx";
 import { useNav } from "../nav.tsx";
 import { useTheme } from "../theme.tsx";
 import { formatCount, normalize } from "../text.ts";
+import { useI18n } from "../i18n.tsx";
 import { Arabic, Note, PAD, SearchField, Segments, Title } from "../ui.tsx";
 
 type Filter = "all" | "known" | "marked";
@@ -22,10 +23,12 @@ const Row = React.memo(function Row({
   onOpen: (id: number) => void;
 }) {
   const t = useTheme();
+  const { s, locale, pick } = useI18n();
+  const meaning = pick(lemma.de, lemma.sr);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${lemma.de}, ${lemma.freq} Mal${known ? ", gelernt" : ""}`}
+      accessibilityLabel={`${meaning}, ${s.times(formatCount(lemma.freq, locale))}${known ? ", " + s.learnedA11y : ""}`}
       onPress={() => onOpen(lemma.id)}
       style={({ pressed }) => ({
         flexDirection: "row",
@@ -42,10 +45,10 @@ const Row = React.memo(function Row({
       </Text>
       <View style={{ flex: 1, gap: 3 }}>
         <Text numberOfLines={2} style={{ color: t.ink, fontSize: 17, fontWeight: "600" }}>
-          {lemma.de}
+          {meaning}
         </Text>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          <Text style={{ color: t.muted, fontSize: 14 }}>{formatCount(lemma.freq)} ×</Text>
+          <Text style={{ color: t.muted, fontSize: 14 }}>{formatCount(lemma.freq, locale)} ×</Text>
           {known && <Ionicons name="checkmark-circle" size={15} color={t.green} />}
           {marked && <Ionicons name="bookmark" size={14} color={t.green} />}
         </View>
@@ -59,6 +62,7 @@ const Row = React.memo(function Row({
 
 export function Words() {
   const t = useTheme();
+  const { s, locale } = useI18n();
   const { lemmas } = useData();
   const { history, marked } = useStore();
   const { push } = useNav();
@@ -94,31 +98,23 @@ export function Words() {
       )}
       ListHeaderComponent={
         <View style={{ padding: PAD, paddingBottom: 12, gap: 14 }}>
-          <Title>Wörter</Title>
-          <Note>
-            Alle {formatCount(lemmas.length)} Grundwörter des Korans, nach Häufigkeit sortiert.
-          </Note>
-          <SearchField value={query} onChange={setQuery} placeholder="Deutsch oder Arabisch suchen" />
+          <Title>{s.words}</Title>
+          <Note>{s.wordsNote(formatCount(lemmas.length, locale))}</Note>
+          <SearchField value={query} onChange={setQuery} placeholder={s.wordSearch} />
           <Segments<Filter>
             value={filter}
             onChange={setFilter}
             options={[
-              { key: "all", label: "Alle" },
-              { key: "known", label: "Gelernt" },
-              { key: "marked", label: "Gemerkt" },
+              { key: "all", label: s.all },
+              { key: "known", label: s.learned },
+              { key: "marked", label: s.marked },
             ]}
           />
         </View>
       }
       ListEmptyComponent={
         <View style={{ padding: PAD }}>
-          <Note>
-            {filter === "marked"
-              ? "Noch keine Wörter gemerkt. Tippe im Koran auf ein Wort und wähle „Zum Lernen merken“."
-              : filter === "known"
-                ? "Noch keine Wörter gelernt. Starte ein Training unter Heute."
-                : "Keine Treffer."}
-          </Note>
+          <Note>{filter === "marked" ? s.emptyMarked : filter === "known" ? s.emptyLearned : s.noHits}</Note>
         </View>
       }
       renderItem={({ item }) => (

@@ -15,6 +15,7 @@ import { digest, CryptoDigestAlgorithm } from "expo-crypto";
 import { startActivityAsync } from "expo-intent-launcher";
 import { expo } from "../app.json";
 import { project, releases, newer, checksum } from "./releases.ts";
+import type { Strings } from "./i18n.tsx";
 
 async function request(url: string) {
   const c = new AbortController();
@@ -35,12 +36,16 @@ export function Updater({
   green,
   ink,
   soft,
+  text,
 }: {
   visible: boolean;
   green: string;
   ink: string;
   soft: string;
+  text: Strings["u"];
 }) {
+  const tx = useRef(text);
+  tx.current = text;
   const [auto, toggle] = useState(
     () => Storage.getItemSync("automatic") !== "off",
   );
@@ -54,16 +59,14 @@ export function Updater({
     working(true);
     const base = releases + "/download/" + version + "/";
     const path = FS.cacheDirectory + "QuranLearn-" + version + ".apk";
-    let stage =
-      "Download fehlgeschlagen. Prüfe Internetverbindung und freien Speicher.";
+    let stage = tx.current.failedDownload;
     try {
-      status("Update wird geladen …");
+      status(tx.current.loading);
       const expected = checksum(await request(base + "SHA256SUMS.txt"));
       const result = await FS.downloadAsync(base + "QuranLearn.apk", path);
       if (result.status !== 200) throw Error();
-      stage =
-        "Die Datei konnte nicht bestätigt werden. Installation abgebrochen.";
-      status("Prüfsumme wird verglichen …");
+      stage = tx.current.unverified;
+      status(tx.current.comparing);
       const hash = await digest(
         CryptoDigestAlgorithm.SHA256,
         await new File(path).bytes(),
@@ -72,24 +75,22 @@ export function Updater({
         x.toString(16).padStart(2, "0"),
       ).join("");
       if (actual !== expected) throw Error();
-      stage = "Android konnte die Installation nicht öffnen.";
+      stage = tx.current.noInstaller;
       const uri = await FS.getContentUriAsync(path);
-      status("Bestätige die Installation in Android.");
+      status(tx.current.confirm);
       await startActivityAsync("android.intent.action.VIEW", {
         data: uri,
         type: "application/vnd.android.package-archive",
         flags: 1,
       });
-      status(
-        "Falls Android die Installation blockiert hat, erlaube sie für QuranLearn und tippe erneut auf Aktualisieren.",
-      );
+      status(tx.current.blocked);
     } catch {
       await FS.deleteAsync(path, { idempotent: true }).catch(() => {});
       status(stage);
       Alert.alert("Update", stage, [
-        { text: "Schließen" },
+        { text: "OK" },
         {
-          text: "GitHub öffnen",
+          text: tx.current.openGithub,
           onPress: () => void Linking.openURL(releases),
         },
       ]);
@@ -102,7 +103,7 @@ export function Updater({
     if (lock.current) return;
     lock.current = true;
     working(true);
-    status("Suche nach Updates …");
+    status(tx.current.searching);
     try {
       const r = JSON.parse(
         await request(
@@ -122,26 +123,18 @@ export function Updater({
       Storage.setItemSync("lastUpdateCheck", String(Date.now()));
       if (newer(v, expo.version)) {
         setTag(v);
-        status("Version " + v.slice(1) + " ist verfügbar.");
-        Alert.alert(
-          "Update verfügbar",
-          "QuranLearn " +
-            v.slice(1) +
-            " herunterladen? Android fragt vor der Installation nach.",
-          [
-            { text: "Später" },
-            { text: "Aktualisieren", onPress: () => void install(v) },
-          ],
-        );
+        status(tx.current.available(v.slice(1)));
+        Alert.alert(tx.current.availableTitle, tx.current.availableText(v.slice(1)), [
+          { text: tx.current.later },
+          { text: tx.current.update, onPress: () => void install(v) },
+        ]);
       } else {
         setTag("");
-        status("Du bist auf dem aktuellen Stand.");
+        status(tx.current.upToDate);
       }
     } catch {
       status(
-        manual
-          ? "Prüfung fehlgeschlagen. Versuche es später erneut."
-          : "Automatische Prüfung nicht möglich.",
+        manual ? tx.current.checkFailed : tx.current.autoFailed,
       );
     } finally {
       lock.current = false;
@@ -181,10 +174,10 @@ export function Updater({
       </Text>
       <View style={{ flexDirection: "row", alignItems: "center" }}>
         <Text style={{ color: ink, flex: 1 }}>
-          Beim Start täglich nach Updates auf GitHub suchen
+          {text.daily}
         </Text>
         <Switch
-          accessibilityLabel="Automatische Update-Prüfung"
+          accessibilityLabel={text.dailyA11y}
           value={auto}
           onValueChange={(v) => {
             Storage.setItemSync("automatic", v ? "on" : "off");
@@ -210,7 +203,7 @@ export function Updater({
               color: green,
             }}
           >
-            {tag ? "Aktualisieren" : "Nach Updates suchen"}
+            {tag ? text.update : text.search}
           </Text>
         </Pressable>
       )}

@@ -3,10 +3,13 @@ import { Text, View } from "react-native";
 import { useData } from "../data.tsx";
 import { useStore } from "../store.tsx";
 import { useTheme } from "../theme.tsx";
+import { useI18n } from "../i18n.tsx";
 import { coverage } from "../progress.ts";
 import { formatCount } from "../text.ts";
 import { Card, Meter, Note, Screen, Section, Title } from "../ui.tsx";
 import { Updater } from "../Updater.tsx";
+import { percent } from "./Home.tsx";
+import { LanguagePicker } from "./Setup.tsx";
 
 function Stat({ value, label }: { value: string; label: string }) {
   const t = useTheme();
@@ -20,52 +23,40 @@ function Stat({ value, label }: { value: string; label: string }) {
 
 export function Profile({ visible }: { visible: boolean }) {
   const t = useTheme();
+  const { s, locale, lang, setLang } = useI18n();
   const { lemmas, surahs, total } = useData();
   const { history, marked, read } = useStore();
 
-  const known = useMemo(() => lemmas.filter((l) => (history[l.ar]?.level ?? 0) > 0).length, [lemmas, history]);
+  const known = useMemo(
+    () => lemmas.filter((l) => (history[l.ar]?.level ?? 0) > 0).length,
+    [lemmas, history],
+  );
   const share = useMemo(() => coverage(lemmas, history, total), [lemmas, history, total]);
   const verses = useMemo(() => Object.values(read).reduce((a, b) => a + b, 0), [read]);
-  const finished = useMemo(() => surahs.filter((s) => (read[s.id] ?? 0) >= s.verses).length, [surahs, read]);
+  const finished = useMemo(() => surahs.filter((x) => (read[x.id] ?? 0) >= x.verses).length, [surahs, read]);
 
   return (
     <Screen>
-      <Title>Profil</Title>
+      <Title>{s.profile}</Title>
       <View style={{ flexDirection: "row", gap: 10 }}>
-        <Stat value={formatCount(known)} label="Wörter gelernt" />
-        <Stat value={formatCount(marked.length)} label="gemerkt" />
+        <Stat value={formatCount(known, locale)} label={s.statLearned} />
+        <Stat value={formatCount(marked.length, locale)} label={s.statMarked} />
       </View>
       <View style={{ flexDirection: "row", gap: 10 }}>
-        <Stat value={formatCount(verses)} label="Verse gelesen" />
-        <Stat value={`${finished} / 114`} label="Suren gelesen" />
+        <Stat value={formatCount(verses, locale)} label={s.statVerses} />
+        <Stat value={`${finished} / 114`} label={s.statSurahs} />
       </View>
       <Card>
-        <Note>Textabdeckung</Note>
+        <Note>{s.coverage}</Note>
         <Meter value={share} />
-        <Note>
-          Deine gelernten Wörter machen {Math.round(share * 1000) / 10} % des Korantexts aus. Der Fortschritt
-          bleibt auf diesem Gerät.
-        </Note>
+        <Note>{s.coverageText(percent(share, locale))}</Note>
       </Card>
-      <Updater visible={visible} green={t.green} ink={t.ink} soft={t.soft} />
-      <Section>Quellen</Section>
-      <Note style={{ fontSize: 14, lineHeight: 21 }}>
-        Arabischer Text, Wortgrenzen, Grundformen und Grammatik: Quranic Arabic Corpus (Morphologie 0.4,
-        GNU GPL), bearbeitet von „quran-morphology“.
-        {"\n\n"}
-        Deutsche Übersetzung: Frank Bubenheim und Nadeem Elyas, herausgegeben vom König-Fahd-Komplex zum Druck
-        des Heiligen Qur’ân, bereitgestellt über QuranEnc.com. Der Text wird unverändert wiedergegeben.
-        {"\n\n"}
-        Wort-für-Wort-Bedeutungen und Grammatikhinweise sind automatisch erstellte Lernhilfen für die
-        Grundformen. Sie geben nicht immer die Bedeutung im jeweiligen Vers wieder; maßgeblich ist die
-        Übersetzung unter dem Vers.
-        {"\n\n"}
-        Rezitation: Mishary Rashid Alafasy (everyayah.com), einzelne Wörter: quran.com. Beides wird online
-        geladen. Die Aussprache der ersten zwölf Lernwörter ist synthetisch (Piper, Stimme Kareem) und
-        offline verfügbar.
-        {"\n\n"}
-        Schrift: Amiri Quran (SIL Open Font License).
-      </Note>
+      <Section>{s.settings}</Section>
+      <Note style={{ fontSize: 15 }}>{s.language}</Note>
+      <LanguagePicker value={lang} onChange={setLang} />
+      <Updater visible={visible} green={t.green} ink={t.ink} soft={t.soft} text={s.u} />
+      <Section>{s.sources}</Section>
+      <Note style={{ fontSize: 14, lineHeight: 21 }}>{s.sourceText}</Note>
     </Screen>
   );
 }

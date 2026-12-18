@@ -4,6 +4,7 @@ import { useData } from "../data.tsx";
 import { useStore } from "../store.tsx";
 import { useNav } from "../nav.tsx";
 import { useTheme } from "../theme.tsx";
+import { useI18n } from "../i18n.tsx";
 import { buildRound, coverage, dueIds } from "../progress.ts";
 import { formatCount } from "../text.ts";
 import { Button, Card, Meter, Note, Screen, Section, Title } from "../ui.tsx";
@@ -17,8 +18,13 @@ export function useNow() {
   return now;
 }
 
+export function percent(share: number, locale: string) {
+  return formatCount(Math.round(share * 1000) / 10, locale);
+}
+
 export function Home() {
   const t = useTheme();
+  const { s, locale, pick } = useI18n();
   const { lemmas, surahs, total } = useData();
   const { history, marked, lastRead } = useStore();
   const { push, setTab } = useNav();
@@ -39,47 +45,43 @@ export function Home() {
 
   const start = () => {
     const ids = buildRound(lemmas, history, marked, Date.now());
-    if (ids.length) push({ name: "train", ids, title: "Training" });
+    if (ids.length) push({ name: "train", ids, title: s.training });
   };
   const surah = lastRead ? surahs[lastRead.s - 1] : null;
 
   return (
     <Screen>
-      <Title>Heute</Title>
+      <Title>{s.today}</Title>
       <Card style={{ gap: 12 }}>
-        <Note>Dein Wortschatz</Note>
-        <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8 }}>
+        <Note>{s.vocabulary}</Note>
+        <View style={{ flexDirection: "row", alignItems: "baseline", flexWrap: "wrap", columnGap: 8 }}>
           <Text style={{ fontSize: 40, fontWeight: "700", color: t.ink, letterSpacing: -1 }}>
-            {formatCount(known)}
+            {formatCount(known, locale)}
           </Text>
-          <Text style={{ fontSize: 17, color: t.muted }}>von {formatCount(lemmas.length)} Wörtern</Text>
+          <Text style={{ fontSize: 17, color: t.muted }}>
+            {s.ofWords(formatCount(lemmas.length, locale))}
+          </Text>
         </View>
         <Meter value={share} />
-        <Note>
-          Damit verstehst du {Math.round(share * 1000) / 10} % aller Wörter im Koran.
-        </Note>
+        <Note>{s.coverageLine(percent(share, locale))}</Note>
       </Card>
       <Button
         primary
-        label="Training starten"
-        detail={
-          pending.length
-            ? `${Math.min(pending.length, 30)} Wiederholungen + neue Wörter`
-            : "10 neue Wörter nach Häufigkeit"
-        }
+        label={s.startTraining}
+        detail={pending.length ? s.roundDetail(Math.min(pending.length, 30)) : s.roundNew}
         onPress={start}
       />
       {pending.length > 0 ? (
         <Button
           icon="refresh"
-          label={"Nur wiederholen · " + pending.length}
-          onPress={() => push({ name: "train", ids: pending.slice(0, 50), title: "Wiederholung" })}
+          label={s.reviewOnly(pending.length)}
+          onPress={() => push({ name: "train", ids: pending.slice(0, 50), title: s.review })}
         />
       ) : (
         next && (
           <Note>
-            Nächste Wiederholung{" "}
-            {new Date(next).toLocaleString("de-DE", {
+            {s.nextReview}{" "}
+            {new Date(next).toLocaleString(locale, {
               weekday: "short",
               day: "numeric",
               month: "short",
@@ -91,21 +93,21 @@ export function Home() {
       )}
       {surah && lastRead && (
         <>
-          <Section>Weiterlesen</Section>
+          <Section>{s.continueReading}</Section>
           <Button
             icon="book"
-            label={surah.de}
-            detail={`Sure ${surah.id} · Vers ${lastRead.a} von ${surah.verses}`}
+            label={pick(surah.de, surah.sr)}
+            detail={s.surahVerseOf(surah.id, lastRead.a, surah.verses)}
             onPress={() => push({ name: "reader", s: lastRead.s, a: lastRead.a })}
           />
         </>
       )}
-      <Section>Koranarabisch</Section>
-      <Button icon="school" label="Der bestimmte Artikel" detail="Lektion 1" onPress={() => setTab(2)} />
+      <Section>{s.quranArabic}</Section>
+      <Button icon="school" label={s.lessonArticle} detail={s.lesson1} onPress={() => setTab(2)} />
       <Button
         icon="reader"
-        label="Al-Fātiḥa Wort für Wort"
-        detail="Sure 1 · 7 Verse"
+        label={s.fatihaWords}
+        detail={s.fatihaDetail}
         onPress={() => push({ name: "reader", s: 1 })}
       />
     </Screen>

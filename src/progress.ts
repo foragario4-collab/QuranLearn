@@ -1,6 +1,6 @@
 import type { History } from "./review.ts";
 
-export type Entry = { id: number; ar: string; de: string; pos: string; freq: number };
+export type Entry = { id: number; ar: string; de: string; sr?: string; pos: string; freq: number };
 
 /** Übernimmt alte Schlüssel (Version 0.1.x) auf die Grundformen der Datenbank. */
 export function migrateHistory(
@@ -62,9 +62,10 @@ export function choices(
   target: Entry,
   lemmas: Entry[],
   random: () => number = Math.random,
+  meaning: (e: Entry) => string = (e) => e.de,
 ) {
   const kind = target.pos.split("/")[0];
-  const used = new Set([first(target.de)]);
+  const used = new Set([first(meaning(target))]);
   const result = [target.id];
   const pools = [
     lemmas.filter((l) => l.id !== target.id && l.pos.split("/")[0] === kind && l.freq >= 3),
@@ -74,7 +75,7 @@ export function choices(
     let tries = 0;
     while (result.length < 4 && pool.length && tries++ < 200) {
       const l = pool[Math.floor(random() * pool.length)];
-      const g = first(l.de);
+      const g = first(meaning(l));
       if (used.has(g) || result.includes(l.id)) continue;
       used.add(g);
       result.push(l.id);

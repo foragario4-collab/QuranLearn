@@ -7,9 +7,10 @@ import { newer, checksum } from "./src/releases.ts";
 import { buildRound, choices, coverage, dueIds, migrateHistory } from "./src/progress.ts";
 import { normalize } from "./src/text.ts";
 import { firstVersionWords, legacyWords } from "./src/legacy.ts";
+import { toCyrillic, toLatin } from "./src/script.ts";
 
-const db = new DatabaseSync("./assets/quran-v1.db", { readOnly: true });
-const lemmas = db.prepare("SELECT id, ar, de, freq, pos, norm FROM lemmas ORDER BY id").all();
+const db = new DatabaseSync("./assets/quran-v2.db", { readOnly: true });
+const lemmas = db.prepare("SELECT id, ar, de, sr, freq, pos, norm FROM lemmas ORDER BY id").all();
 
 test("database is complete", () => {
   assert.equal(db.prepare("SELECT COUNT(*) n FROM surahs").get().n, 114);
@@ -20,7 +21,8 @@ test("database is complete", () => {
   for (const row of words) {
     const list = JSON.parse(row.words);
     for (const w of list) {
-      assert.equal(w.length, 4);
+      assert.equal(w.length, 6);
+      if (w[1] >= 0) assert.ok(w[2] && w[4], "Bedeutung fehlt");
       assert.ok(w[0].length > 0);
       if (w[1] >= 0) assert.ok(w[1] < lemmas.length);
     }
@@ -28,6 +30,9 @@ test("database is complete", () => {
   }
   assert.equal(count, 77429);
   assert.ok(lemmas.every((l) => l.de && l.de.trim().length > 0));
+  assert.ok(lemmas.every((l) => l.sr && l.sr.trim().length > 0 && !/[\u0400-\u04ff]/.test(l.sr)));
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM verses WHERE sr IS NULL OR sr = ''").get().n, 0);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM surahs WHERE sr IS NULL OR sr = ''").get().n, 0);
   assert.equal(new Set(lemmas.map((l) => l.ar)).size, lemmas.length);
   assert.ok(lemmas.every((l, i) => !i || lemmas[i - 1].freq >= l.freq));
 });
@@ -39,7 +44,10 @@ test("search normalization matches the database", () => {
   assert.ok(like("BARMHERZIG") > 100);
   assert.ok(like("الرحمن") > 30);
   assert.ok(like("ٱلرَّحْمَٰنِ") > 30);
-  assert.ok(like("Qur’an") >= 0);
+  assert.ok(like("Milostiv") > 100);
+  assert.ok(like("милостив") > 100);
+  assert.ok(like("Gospodar") > 100);
+  assert.ok(like("tražiti") > 0 && like("trazitI") === like("tražiti"));
 });
 
 test("old progress keys map to the most frequent base form", () => {
@@ -111,4 +119,12 @@ test("checksum is bound to the APK", () => {
   const hash = "a".repeat(64);
   assert.equal(checksum(hash + "  QuranLearn.apk\n"), hash);
   assert.throws(() => checksum(hash + "  other.apk"));
+});
+
+test("serbian script conversion", () => {
+  assert.equal(toCyrillic("Ljudi i njihov džin"), "Људи и њихов џин");
+  assert.equal(toCyrillic("Otvori GitHub"), "Отвори GitHub");
+  assert.equal(toLatin("Џин, Љубав, Њива, ђак"), "Džin, Ljubav, Njiva, đak");
+  const sample = ["Gospodar", "svetovi", "uputiti na pravi put", "Džehennem", "ljudi", "činiti nered", "đumbir"];
+  for (const w of sample) assert.equal(toLatin(toCyrillic(w)), w);
 });

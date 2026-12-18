@@ -13,6 +13,7 @@ import { migrateHistory } from "./progress.ts";
 import { firstVersionWords } from "./legacy.ts";
 import { normalize } from "./text.ts";
 import { useData } from "./data.tsx";
+import { useI18n } from "./i18n.tsx";
 
 export type Place = { s: number; a: number };
 
@@ -28,13 +29,14 @@ function read<T>(key: string, fallback: T): T {
 }
 
 let warned = false;
+let warning = { title: "Speichern fehlgeschlagen", text: "Der Fortschritt konnte nicht gespeichert werden." };
 function write(key: string, value: unknown) {
   try {
     Storage.setItemSync(key, JSON.stringify(value));
   } catch {
     if (!warned) {
       warned = true;
-      Alert.alert("Speichern fehlgeschlagen", "Der Fortschritt konnte nicht gespeichert werden.");
+      Alert.alert(warning.title, warning.text);
     }
   }
 }
@@ -56,6 +58,8 @@ const StoreContext = createContext<Store | null>(null);
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const { lemmas } = useData();
+  const { s } = useI18n();
+  warning = { title: s.saveFailed, text: s.saveFailedText };
 
   const [history, setHistory] = useState<History>(() => {
     const current = read<History | null>("review-v2", null);

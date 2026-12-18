@@ -1,10 +1,13 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, BackHandler, Pressable, StatusBar, Text, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
-import { SQLiteProvider } from "expo-sqlite";
+import { SQLiteProvider, deleteDatabaseSync } from "expo-sqlite";
+import Storage from "expo-sqlite/kv-store";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFonts, AmiriQuran_400Regular } from "@expo-google-fonts/amiri-quran";
 import { ThemeProvider, useTheme } from "./src/theme.tsx";
+import { I18nProvider, useI18n, useLangState } from "./src/i18n.tsx";
+import { Setup } from "./src/screens/Setup.tsx";
 import { DataProvider } from "./src/data.tsx";
 import { StoreProvider } from "./src/store.tsx";
 import { AudioProvider } from "./src/audio.tsx";
@@ -18,24 +21,19 @@ import { Reader } from "./src/screens/Reader.tsx";
 import { WordDetail } from "./src/screens/WordDetail.tsx";
 import { Training } from "./src/screens/Training.tsx";
 
-const TABS = [
-  { label: "Heute", icon: "home" },
-  { label: "Wörter", icon: "book" },
-  { label: "Lernen", icon: "school" },
-  { label: "Koran", icon: "reader" },
-  { label: "Profil", icon: "person" },
-] as const;
+const ICONS = ["home", "book", "school", "reader", "person"] as const;
 
 // Neue Dateinamen bei geänderten Daten, damit Android die neue Datenbank übernimmt.
-const DATABASE = "quran-v1.db";
+const DATABASE = "quran-v2.db";
+const OLD_DATABASES = ["quran-v1.db"];
 
-class Boundary extends React.Component<{ children: React.ReactNode }, { failed: boolean }> {
+class Boundary extends React.Component<{ children: React.ReactNode; text: string }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
   }
   render() {
-    return this.state.failed ? <Message text="Die Korandaten konnten nicht geladen werden. Bitte starte die App neu." /> : this.props.children;
+    return this.state.failed ? <Message text={this.props.text} /> : this.props.children;
   }
 }
 
@@ -54,25 +52,36 @@ function Message({ text }: { text?: string }) {
 
 function TabBar({ tab, onChange }: { tab: number; onChange: (i: number) => void }) {
   const t = useTheme();
+  const { s } = useI18n();
   return (
     <View
       accessibilityRole="tablist"
-      style={{ flexDirection: "row", paddingTop: 8, paddingBottom: 6, borderTopWidth: 1, borderColor: t.line, backgroundColor: t.bg }}
+      style={{
+        flexDirection: "row",
+        paddingTop: 8,
+        paddingBottom: 6,
+        borderTopWidth: 1,
+        borderColor: t.line,
+        backgroundColor: t.bg,
+      }}
     >
-      {TABS.map((item, i) => {
+      {ICONS.map((icon, i) => {
         const active = tab === i;
         const color = active ? t.green : t.muted;
+        const label = s.tabs[i];
         return (
           <Pressable
-            key={item.label}
+            key={icon}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
-            accessibilityLabel={item.label}
+            accessibilityLabel={label}
             onPress={() => onChange(i)}
             style={{ alignItems: "center", flex: 1, gap: 3, paddingVertical: 2 }}
           >
-            <Ionicons name={active ? item.icon : (`${item.icon}-outline` as const)} size={23} color={color} />
-            <Text style={{ fontSize: 11, color, fontWeight: active ? "600" : "400" }}>{item.label}</Text>
+            <Ionicons name={active ? icon : (`${icon}-outline` as const)} size={23} color={color} />
+            <Text numberOfLines={1} style={{ fontSize: 11, color, fontWeight: active ? "600" : "400" }}>
+              {label}
+            </Text>
           </Pressable>
         );
       })}
@@ -87,6 +96,15 @@ function Main() {
   const [visited, setVisited] = useState<Set<number>>(() => new Set([0, 4]));
   const [stack, setStack] = useState<Entry[]>([]);
   const counter = useRef(0);
+
+  useEffect(() => {
+    // Alte Datenbank-Kopien früherer Versionen entfernen
+    for (const name of OLD_DATABASES) {
+      try {
+        deleteDatabaseSync(name);
+      } catch {}
+    }
+  }, []);
 
   const setTab = useCallback((i: number) => {
     setTabState(i);
@@ -149,32 +167,51 @@ function Main() {
 function Shell() {
   const t = useTheme();
   const [loaded, error] = useFonts({ AmiriQuran_400Regular });
+  const [lang, setLang] = useLangState();
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }}>
       <StatusBar barStyle={t.dark ? "light-content" : "dark-content"} />
       {!loaded && !error ? (
         <Message />
+      ) : !lang ? (
+        <Setup
+          onDone={(l) => {
+            try {
+              Storage.setItemSync("lang-v1", l);
+            } catch {}
+            setLang(l);
+          }}
+        />
       ) : (
-        <Boundary>
-          <Suspense fallback={<Message />}>
-            <SQLiteProvider
-              databaseName={DATABASE}
-              assetSource={{ assetId: require("./assets/quran-v1.db") }}
-              options={{ enableChangeListener: false }}
-              useSuspense
-            >
-              <DataProvider>
-                <StoreProvider>
-                  <AudioProvider>
-                    <Main />
-                  </AudioProvider>
-                </StoreProvider>
-              </DataProvider>
-            </SQLiteProvider>
-          </Suspense>
-        </Boundary>
+        <I18nProvider lang={lang} onChange={setLang}>
+          <Loaded />
+        </I18nProvider>
       )}
     </SafeAreaView>
+  );
+}
+
+function Loaded() {
+  const { s } = useI18n();
+  return (
+    <Boundary text={s.loadError}>
+      <Suspense fallback={<Message />}>
+        <SQLiteProvider
+          databaseName={DATABASE}
+          assetSource={{ assetId: require("./assets/quran-v2.db") }}
+          options={{ enableChangeListener: false }}
+          useSuspense
+        >
+          <DataProvider>
+            <StoreProvider>
+              <AudioProvider>
+                <Main />
+              </AudioProvider>
+            </StoreProvider>
+          </DataProvider>
+        </SQLiteProvider>
+      </Suspense>
+    </Boundary>
   );
 }
 

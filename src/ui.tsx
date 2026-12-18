@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { ARABIC, useTheme } from "./theme.tsx";
+import { useI18n } from "./i18n.tsx";
 
 export const PAD = 22;
 
@@ -205,10 +206,11 @@ export function IconButton({
 
 export function Back({ label, onPress }: { label: string; onPress: () => void }) {
   const t = useTheme();
+  const { s } = useI18n();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={"Zurück zu " + label}
+      accessibilityLabel={s.backTo(label)}
       onPress={onPress}
       hitSlop={10}
       style={({ pressed }) => ({
@@ -247,6 +249,7 @@ export function SearchField({
   placeholder: string;
 }) {
   const t = useTheme();
+  const { s } = useI18n();
   return (
     <View
       style={{
@@ -271,7 +274,7 @@ export function SearchField({
         style={{ flex: 1, paddingVertical: 13, color: t.ink, fontSize: 17 }}
       />
       {!!value && (
-        <Pressable accessibilityRole="button" accessibilityLabel="Suche löschen" hitSlop={10} onPress={() => onChange("")}>
+        <Pressable accessibilityRole="button" accessibilityLabel={s.clearSearch} hitSlop={10} onPress={() => onChange("")}>
           <Ionicons name="close-circle" size={18} color={t.muted} />
         </Pressable>
       )}
