@@ -2,10 +2,12 @@
   "expo": {
     "name": "QuranLearn",
     "slug": "quranlearn",
+    "version": "0.4.0",
     "platforms": [
       "ios",
       "android"
     ],
+    "icon": "./assets/icon/icon.png",
     "userInterfaceStyle": "automatic",
     "plugins": [
       "expo-sqlite",
@@ -15,18 +17,38 @@
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/icon/splash-icon.png",
+          "imageWidth": 180,
+          "resizeMode": "contain",
+          "backgroundColor": "#225c39"
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon/notification.png",
+          "color": "#26623e"
+        }
       ]
     ],
     "android": {
       "package": "app.quranlearn.mobile",
-      "versionCode": 5,
+      "versionCode": 6,
       "permissions": [
         "android.permission.REQUEST_INSTALL_PACKAGES"
-      ]
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon/adaptive-icon.png",
+        "backgroundImage": "./assets/icon/adaptive-bg.png",
+        "backgroundColor": "#225c39"
+      }
     },
     "ios": {
       "bundleIdentifier": "app.quranlearn.mobile"
-    },
-    "version": "0.3.0"
+    }
   }
 }

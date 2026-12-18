@@ -1,13 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import {
-  Alert,
-  Linking,
-  Platform,
-  Pressable,
-  Text,
-  View,
-  Switch,
-} from "react-native";
+import { Alert, Linking, Platform, Pressable, Text, View, Switch } from "react-native";
 import Storage from "expo-sqlite/kv-store";
 import * as FS from "expo-file-system/legacy";
 import { File } from "expo-file-system";
@@ -46,9 +38,7 @@ export function Updater({
 }) {
   const tx = useRef(text);
   tx.current = text;
-  const [auto, toggle] = useState(
-    () => Storage.getItemSync("automatic") !== "off",
-  );
+  const [auto, toggle] = useState(() => Storage.getItemSync("automatic") !== "off");
   const [tag, setTag] = useState("");
   const [info, status] = useState("");
   const [busy, working] = useState(false);
@@ -67,13 +57,8 @@ export function Updater({
       if (result.status !== 200) throw Error();
       stage = tx.current.unverified;
       status(tx.current.comparing);
-      const hash = await digest(
-        CryptoDigestAlgorithm.SHA256,
-        await new File(path).bytes(),
-      );
-      const actual = Array.from(new Uint8Array(hash), (x) =>
-        x.toString(16).padStart(2, "0"),
-      ).join("");
+      const hash = await digest(CryptoDigestAlgorithm.SHA256, await new File(path).bytes());
+      const actual = Array.from(new Uint8Array(hash), (x) => x.toString(16).padStart(2, "0")).join("");
       if (actual !== expected) throw Error();
       stage = tx.current.noInstaller;
       const uri = await FS.getContentUriAsync(path);
@@ -105,11 +90,7 @@ export function Updater({
     working(true);
     status(tx.current.searching);
     try {
-      const r = JSON.parse(
-        await request(
-          "https://api.github.com/repos/" + project + "/releases/latest",
-        ),
-      );
+      const r = JSON.parse(await request("https://api.github.com/repos/" + project + "/releases/latest"));
       const v = r.tag_name;
       if (
         !/^v\d+\.\d+\.\d+$/.test(v) ||
@@ -133,9 +114,7 @@ export function Updater({
         status(tx.current.upToDate);
       }
     } catch {
-      status(
-        manual ? tx.current.checkFailed : tx.current.autoFailed,
-      );
+      status(manual ? tx.current.checkFailed : tx.current.autoFailed);
     } finally {
       lock.current = false;
       working(false);
@@ -159,23 +138,16 @@ export function Updater({
     if (
       Platform.OS === "android" &&
       auto &&
-      Date.now() - Number(Storage.getItemSync("lastUpdateCheck") || 0) >=
-        86400000
+      Date.now() - Number(Storage.getItemSync("lastUpdateCheck") || 0) >= 86400000
     )
       void check(false);
   }, [auto]);
   if (!visible || Platform.OS !== "android") return null;
   return (
-    <View
-      style={{ gap: 12, backgroundColor: soft, padding: 16, borderRadius: 18 }}
-    >
-      <Text style={{ fontWeight: "700", fontSize: 19, color: ink }}>
-        QuranLearn {expo.version}
-      </Text>
+    <View style={{ gap: 12, backgroundColor: soft, padding: 16, borderRadius: 18 }}>
+      <Text style={{ fontWeight: "700", fontSize: 19, color: ink }}>QuranLearn {expo.version}</Text>
       <View style={{ flexDirection: "row", alignItems: "center" }}>
-        <Text style={{ color: ink, flex: 1 }}>
-          {text.daily}
-        </Text>
+        <Text style={{ color: ink, flex: 1 }}>{text.daily}</Text>
         <Switch
           accessibilityLabel={text.dailyA11y}
           value={auto}
@@ -191,10 +163,7 @@ export function Updater({
         </Text>
       )}
       {!busy && (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => (tag ? install(tag) : check(true))}
-        >
+        <Pressable accessibilityRole="button" onPress={() => (tag ? install(tag) : check(true))}>
           <Text
             style={{
               paddingVertical: 12,

@@ -123,7 +123,14 @@ export function Button({
       <View style={{ flexShrink: 1, alignItems: primary ? "center" : "flex-start" }}>
         <Text style={{ color, fontWeight: "600", fontSize: 17 }}>{label}</Text>
         {!!detail && (
-          <Text style={{ color: primary ? t.onGreen : t.muted, fontSize: 14, marginTop: 2, opacity: primary ? 0.85 : 1 }}>
+          <Text
+            style={{
+              color: primary ? t.onGreen : t.muted,
+              fontSize: 14,
+              marginTop: 2,
+              opacity: primary ? 0.85 : 1,
+            }}
+          >
             {detail}
           </Text>
         )}
@@ -151,7 +158,9 @@ export function Meter({ value }: { value: number }) {
 export function Card({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
   const t = useTheme();
   return (
-    <View style={[{ backgroundColor: t.soft, borderRadius: 20, padding: 18, gap: 10 }, style]}>{children}</View>
+    <View style={[{ backgroundColor: t.soft, borderRadius: 20, padding: 18, gap: 10 }, style]}>
+      {children}
+    </View>
   );
 }
 
@@ -274,7 +283,12 @@ export function SearchField({
         style={{ flex: 1, paddingVertical: 13, color: t.ink, fontSize: 17 }}
       />
       {!!value && (
-        <Pressable accessibilityRole="button" accessibilityLabel={s.clearSearch} hitSlop={10} onPress={() => onChange("")}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={s.clearSearch}
+          hitSlop={10}
+          onPress={() => onChange("")}
+        >
           <Ionicons name="close-circle" size={18} color={t.muted} />
         </Pressable>
       )}
@@ -310,7 +324,9 @@ export function Segments<T extends string>({
               backgroundColor: active ? t.bg : "transparent",
             }}
           >
-            <Text style={{ color: active ? t.ink : t.muted, fontWeight: active ? "600" : "400", fontSize: 15 }}>
+            <Text
+              style={{ color: active ? t.ink : t.muted, fontWeight: active ? "600" : "400", fontSize: 15 }}
+            >
               {o.label}
             </Text>
           </Pressable>

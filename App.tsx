@@ -154,7 +154,7 @@ function Main() {
             ) : entry.route.name === "word" ? (
               <WordDetail id={entry.route.id} />
             ) : (
-              <Training ids={entry.route.ids} title={entry.route.title} />
+              <Training ids={entry.route.ids} title={entry.route.title} mode={entry.route.mode} />
             )}
           </View>
         ))}

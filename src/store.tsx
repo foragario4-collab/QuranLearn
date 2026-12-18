@@ -1,21 +1,15 @@
-import React, {
-  createContext,
-  useCallback,
-  useContext,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 import { Alert } from "react-native";
 import Storage from "expo-sqlite/kv-store";
-import { update, type History } from "./review.ts";
-import { migrateHistory } from "./progress.ts";
+import { refresh, update, type History } from "./review.ts";
+import { dayKey, migrateHistory, nextStreak, type Streak } from "./progress.ts";
 import { firstVersionWords } from "./legacy.ts";
 import { normalize } from "./text.ts";
 import { useData } from "./data.tsx";
 import { useI18n } from "./i18n.tsx";
 
 export type Place = { s: number; a: number };
+export type Reminder = { on: boolean; hour: number };
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -47,7 +41,12 @@ type Store = {
   lastRead: Place | null;
   bookmark: Place | null;
   read: Record<string, number>;
-  answer: (key: string, right: boolean) => void;
+  streak: Streak;
+  dailyDone: string | null;
+  reminder: Reminder;
+  answer: (key: string, right: boolean, refreshOnly?: boolean) => void;
+  finishDaily: () => void;
+  setReminder: (r: Reminder) => void;
   toggleMark: (key: string) => void;
   setLastRead: (place: Place) => void;
   setBookmark: (place: Place | null) => void;
@@ -91,6 +90,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [lastRead, setLast] = useState<Place | null>(() => read("lastread-v1", null));
   const [bookmark, setMark] = useState<Place | null>(() => read("bookmark-v1", null));
   const [readMap, setRead] = useState<Record<string, number>>(() => read("read-v1", {}));
+  const [streak, setStreak] = useState<Streak>(() => read("streak-v1", { days: 0, last: null }));
+  const [dailyDone, setDailyDone] = useState<string | null>(() => read("daily-v1", null));
+  const [reminder, setReminderState] = useState<Reminder>(() => read("reminder-v1", { on: false, hour: 18 }));
+  const streakRef = useRef(streak);
+  streakRef.current = streak;
 
   const historyRef = useRef(history);
   historyRef.current = history;
@@ -99,11 +103,29 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const lastRef = useRef(lastRead);
   lastRef.current = lastRead;
 
-  const answer = useCallback((key: string, right: boolean) => {
-    const next = update(historyRef.current, key, right, Date.now());
+  const answer = useCallback((key: string, right: boolean, refreshOnly?: boolean) => {
+    const now = Date.now();
+    const next = (refreshOnly ? refresh : update)(historyRef.current, key, right, now);
     historyRef.current = next;
     setHistory(next);
     write("review-v2", next);
+    const st = nextStreak(streakRef.current, now);
+    if (st !== streakRef.current) {
+      streakRef.current = st;
+      setStreak(st);
+      write("streak-v1", st);
+    }
+  }, []);
+
+  const finishDaily = useCallback(() => {
+    const today = dayKey(Date.now());
+    setDailyDone(today);
+    write("daily-v1", today);
+  }, []);
+
+  const setReminder = useCallback((r: Reminder) => {
+    setReminderState(r);
+    write("reminder-v1", r);
   }, []);
 
   const toggleMark = useCallback((key: string) => {
@@ -143,13 +165,34 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       lastRead,
       bookmark,
       read: readMap,
+      streak,
+      dailyDone,
+      reminder,
       answer,
+      finishDaily,
+      setReminder,
       toggleMark,
       setLastRead,
       setBookmark,
       markRead,
     }),
-    [history, marked, lastRead, bookmark, readMap, answer, toggleMark, setLastRead, setBookmark, markRead],
+    [
+      history,
+      marked,
+      lastRead,
+      bookmark,
+      readMap,
+      streak,
+      dailyDone,
+      reminder,
+      answer,
+      finishDaily,
+      setReminder,
+      toggleMark,
+      setLastRead,
+      setBookmark,
+      markRead,
+    ],
   );
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

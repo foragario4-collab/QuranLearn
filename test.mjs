@@ -1,10 +1,20 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
-import { update } from "./src/review.ts";
+import { refresh, update } from "./src/review.ts";
 import { feedback } from "./src/feedback.ts";
 import { newer, checksum } from "./src/releases.ts";
-import { buildRound, choices, coverage, dueIds, migrateHistory } from "./src/progress.ts";
+import {
+  buildRound,
+  choices,
+  coverage,
+  currentStreak,
+  dueIds,
+  hardIds,
+  migrateHistory,
+  nextStreak,
+  refreshIds,
+} from "./src/progress.ts";
 import { normalize } from "./src/text.ts";
 import { firstVersionWords, legacyWords } from "./src/legacy.ts";
 import { toCyrillic, toLatin } from "./src/script.ts";
@@ -127,4 +137,45 @@ test("serbian script conversion", () => {
   assert.equal(toLatin("Џин, Љубав, Њива, ђак"), "Džin, Ljubav, Njiva, đak");
   const sample = ["Gospodar", "svetovi", "uputiti na pravi put", "Džehennem", "ljudi", "činiti nered", "đumbir"];
   for (const w of sample) assert.equal(toLatin(toCyrillic(w)), w);
+});
+
+test("mistakes are counted and refresh keeps the schedule", () => {
+  let h = update({}, "a", false, 0);
+  h = update(h, "a", true, 1000);
+  assert.equal(h.a.wrong, 1);
+  assert.equal(h.a.seen, 2);
+  const before = h.a.due;
+  h = refresh(h, "a", true, 5000);
+  assert.equal(h.a.due, before);
+  assert.equal(h.a.level, 1);
+  assert.equal(h.a.last, 5000);
+  h = refresh(h, "a", false, 6000);
+  assert.equal(h.a.level, 0);
+  assert.equal(h.a.wrong, 2);
+});
+
+test("difficult words and daily refresh", () => {
+  const day = 86400000;
+  const history = {
+    [lemmas[0].ar]: { level: 3, due: 0, wrong: 0, seen: 3, last: 10 * day },
+    [lemmas[1].ar]: { level: 0, due: 0, wrong: 3, seen: 4, last: 10 * day },
+    [lemmas[2].ar]: { level: 2, due: 0, wrong: 1, seen: 3, last: 1 * day },
+  };
+  assert.deepEqual(hardIds(lemmas, history), [1]);
+  const daily = refreshIds(lemmas, history, 11 * day);
+  assert.equal(daily.length, 3);
+  assert.equal(daily[0], 1);
+});
+
+test("learning streak", () => {
+  const day = 86400000;
+  const t0 = new Date(2026, 11, 18, 12).getTime();
+  let st = nextStreak({ days: 0, last: null }, t0);
+  assert.equal(st.days, 1);
+  assert.equal(nextStreak(st, t0 + 1000), st);
+  st = nextStreak(st, t0 + day);
+  assert.equal(st.days, 2);
+  assert.equal(currentStreak(st, t0 + 2 * day), 2);
+  assert.equal(currentStreak(st, t0 + 3 * day), 0);
+  assert.equal(nextStreak(st, t0 + 4 * day).days, 1);
 });

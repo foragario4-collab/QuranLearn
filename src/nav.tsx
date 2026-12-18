@@ -7,7 +7,9 @@ import { normalize, wordAudio } from "./text.ts";
 export type Route =
   | { name: "word"; id: number }
   | { name: "reader"; s: number; a?: number }
-  | { name: "train"; ids: number[]; title: string };
+  | { name: "train"; ids: number[]; title: string; mode: TrainMode };
+
+export type TrainMode = "learn" | "review" | "refresh" | "hard";
 
 export type Nav = {
   tab: number;

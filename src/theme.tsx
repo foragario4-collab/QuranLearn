@@ -44,11 +44,7 @@ const ThemeContext = createContext<Theme>(light);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const scheme = useColorScheme();
-  return (
-    <ThemeContext.Provider value={scheme === "dark" ? dark : light}>
-      {children}
-    </ThemeContext.Provider>
-  );
+  return <ThemeContext.Provider value={scheme === "dark" ? dark : light}>{children}</ThemeContext.Provider>;
 }
 
 export const useTheme = () => useContext(ThemeContext);

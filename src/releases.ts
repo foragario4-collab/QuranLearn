@@ -4,8 +4,7 @@ export function newer(tag: string, current: string) {
   if (!/^v\d+\.\d+\.\d+$/.test(tag)) return false;
   const parts = tag.slice(1).split(".").map(Number);
   const local = current.split(".").map(Number);
-  for (let i = 0; i < 3; i++)
-    if (parts[i] !== local[i]) return parts[i] > local[i];
+  for (let i = 0; i < 3; i++) if (parts[i] !== local[i]) return parts[i] > local[i];
   return false;
 }
 export function checksum(value: string) {

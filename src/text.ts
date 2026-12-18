@@ -3,14 +3,14 @@ import { toLatin } from "./script.ts";
 // Gleiche Normalisierung wie beim Erzeugen der Datenbank (Feld "norm").
 const MARKS = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
 const LETTERS: Record<string, string> = {
-  "ٱ": "ا",
-  "أ": "ا",
-  "إ": "ا",
-  "آ": "ا",
-  "ى": "ي",
-  "ئ": "ي",
-  "ؤ": "و",
-  "ة": "ه",
+  ٱ: "ا",
+  أ: "ا",
+  إ: "ا",
+  آ: "ا",
+  ى: "ي",
+  ئ: "ي",
+  ؤ: "و",
+  ة: "ه",
 };
 
 export function normalize(value: string) {

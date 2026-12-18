@@ -5,7 +5,8 @@ import { useStore } from "../store.tsx";
 import { useNav } from "../nav.tsx";
 import { useTheme } from "../theme.tsx";
 import { useI18n } from "../i18n.tsx";
-import { buildRound, coverage, dueIds } from "../progress.ts";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { buildRound, coverage, currentStreak, dayKey, dueIds, hardIds, refreshIds } from "../progress.ts";
 import { formatCount } from "../text.ts";
 import { Button, Card, Meter, Note, Screen, Section, Title } from "../ui.tsx";
 
@@ -26,7 +27,7 @@ export function Home() {
   const t = useTheme();
   const { s, locale, pick } = useI18n();
   const { lemmas, surahs, total } = useData();
-  const { history, marked, lastRead } = useStore();
+  const { history, marked, lastRead, streak, dailyDone } = useStore();
   const { push, setTab } = useNav();
   const now = useNow();
 
@@ -43,9 +44,14 @@ export function Home() {
     return times.length ? Math.min(...times) : null;
   }, [history, now]);
 
+  const daily = useMemo(() => refreshIds(lemmas, history, now), [lemmas, history, now]);
+  const hard = useMemo(() => hardIds(lemmas, history), [lemmas, history]);
+  const days = currentStreak(streak, now);
+  const dailyToday = dailyDone === dayKey(now);
+
   const start = () => {
     const ids = buildRound(lemmas, history, marked, Date.now());
-    if (ids.length) push({ name: "train", ids, title: s.training });
+    if (ids.length) push({ name: "train", ids, title: s.training, mode: "learn" });
   };
   const surah = lastRead ? surahs[lastRead.s - 1] : null;
 
@@ -64,6 +70,12 @@ export function Home() {
         </View>
         <Meter value={share} />
         <Note>{s.coverageLine(percent(share, locale))}</Note>
+        {days > 0 && (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <Ionicons name="flame" size={18} color="#d9822b" />
+            <Text style={{ color: t.ink, fontSize: 15, fontWeight: "600" }}>{s.streak(days)}</Text>
+          </View>
+        )}
       </Card>
       <Button
         primary
@@ -75,7 +87,7 @@ export function Home() {
         <Button
           icon="refresh"
           label={s.reviewOnly(pending.length)}
-          onPress={() => push({ name: "train", ids: pending.slice(0, 50), title: s.review })}
+          onPress={() => push({ name: "train", ids: pending.slice(0, 50), title: s.review, mode: "review" })}
         />
       ) : (
         next && (
@@ -90,6 +102,22 @@ export function Home() {
             })}
           </Note>
         )
+      )}
+      {daily.length > 0 && (
+        <Button
+          icon={dailyToday ? "checkmark-done" : "sunny"}
+          label={s.daily}
+          detail={dailyToday ? s.dailyDone : s.dailyDetail(daily.length)}
+          onPress={() => push({ name: "train", ids: daily, title: s.daily, mode: "refresh" })}
+        />
+      )}
+      {hard.length > 0 && (
+        <Button
+          icon="fitness"
+          label={s.hard}
+          detail={s.hardDetail(hard.length)}
+          onPress={() => push({ name: "train", ids: hard, title: s.hard, mode: "hard" })}
+        />
       )}
       {surah && lastRead && (
         <>

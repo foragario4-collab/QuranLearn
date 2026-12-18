@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f3d58a"/><stop offset="1" stop-color="#d4a648"/>
+    </linearGradient>
+    <linearGradient id="page" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e9f1ec"/>
+    </linearGradient>
+  </defs>
+  <!-- Rub el Hizb -->
+  <g transform="translate(512 360)">
+    <rect x="-88" y="-88" width="176" height="176" fill="url(#gold)"/>
+    <rect x="-88" y="-88" width="176" height="176" fill="url(#gold)" transform="rotate(45)"/>
+    <circle r="52" fill="none" stroke="#26623e" stroke-width="14"/>
+  </g>
+  <!-- open book -->
+  <g transform="translate(512 0)">
+    <path d="M-12 560 C-90 520 -190 510 -300 528 L-300 728 C-190 712 -90 722 -12 760 Z" fill="url(#page)"/>
+    <path d="M12 560 C90 520 190 510 300 528 L300 728 C190 712 90 722 12 760 Z" fill="url(#page)"/>
+    <path d="M-12 760 C-90 722 -190 712 -300 728 L-300 752 C-190 736 -90 746 -12 784 Z" fill="#cfe0d5"/>
+    <path d="M12 760 C90 722 190 712 300 728 L300 752 C190 736 90 746 12 784 Z" fill="#cfe0d5"/>
+    <g stroke="#9cc0a9" stroke-width="12" stroke-linecap="round" fill="none">
+      <path d="M-250 588 C-180 576 -110 580 -62 600"/>
+      <path d="M-250 634 C-180 622 -110 626 -62 646"/>
+      <path d="M-250 680 C-180 668 -110 672 -62 692"/>
+      <path d="M250 588 C180 576 110 580 62 600"/>
+      <path d="M250 634 C180 622 110 626 62 646"/>
+      <path d="M250 680 C180 668 110 672 62 692"/>
+    </g>
+  </g>
+</svg>
