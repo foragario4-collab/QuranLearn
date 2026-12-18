@@ -1,9 +1,5 @@
 # QuranLearn
 
-**[Android-Testversion direkt herunterladen (APK, ARM64)](https://github.com/foragario4-collab/QuranLearn/releases/latest/download/QuranLearn.apk)**
-
-[Alle Versionen und Prüfsummen](https://github.com/foragario4-collab/QuranLearn/releases) · Testversion mit Debug-Signatur. Nur für Android.
-
 Deutscher Einstieg ins Koranarabische für iOS und Android mit Expo SDK 54 und TypeScript.
 
 ## Start
@@ -14,7 +10,7 @@ Mit Node 22 im Projektordner `npm install`, dann `npm start` ausführen. Einen k
 
 Die erste Runde kombiniert die zehn häufigsten Einträge der [Lemmaliste des Quranic Arabic Corpus](https://corpus.quran.com/lemmas.jsp). Die Quelle zählt Flexionsformen zusammen und führt Verben separat. Hinzu kommen die zwei häufigsten [Verben](https://corpus.quran.com/verbs.jsp), nach Häufigkeit einsortiert. Die deutschen Lernhilfen geben ausgewählte Bedeutungen wieder. [Al-Fātiḥa 1:2](https://corpus.quran.com/wordbyword.jsp?chapter=1&verse=2) dient als Beispiel für die Wortansicht.
 
-Ein Haken markiert eine zuletzt richtige Antwort. Fehler werden nach zehn Minuten fällig, richtige Antworten nach 1, 3, 7, 14 und dann jeweils 30 Tagen. Die App speichert die erkannten Wörter lokal in SQLite. Die Wiedergabe verwendet die arabische Systemstimme und ist keine Rezitation.
+Ein Haken markiert eine zuletzt richtige Antwort. Fehler werden nach zehn Minuten fällig, richtige Antworten nach 1, 3, 7, 14 und dann jeweils 30 Tagen. Die App speichert die erkannten Wörter lokal in SQLite. Die Wiedergabe verwendet lokal eingebettete synthetische Sprachclips (Piper, [Kareem](https://huggingface.co/rhasspy/piper-voices/tree/main/ar/ar_JO/kareem/medium)) und ist keine Rezitation.
 
 ## Android-Testversion
 

@@ -1,33 +1,48 @@
-name: Publish Android test release
+name: Android Release 0.1.1
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths: ['.github/workflows/release.yml']
-  workflow_dispatch:
 permissions:
-  actions: read
   contents: write
 jobs:
-  publish:
-    if: github.ref == 'refs/heads/main'
+  android:
     runs-on: ubuntu-latest
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-      SOURCE: 47afcb92f563a26ca1025dbb3af76c31f2b0550b
+    timeout-minutes: 45
     steps:
-      - name: Verify the original build and publish its APK
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npx expo prebuild --platform android --no-install
+      - run: ./gradlew :app:assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+        working-directory: android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: QuranLearn-Android-arm64
+          path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
+      - name: Publish verified Android package
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api "repos/$GH_REPO/compare/$SOURCE...$GITHUB_SHA" --jq '.files[].filename' > changed.txt
-          if grep -Ev '^(README\.md|\.github/workflows/(release|android)\.yml)$' changed.txt; then exit 1; fi
-          gh api "repos/$GH_REPO/actions/artifacts/17210322711/zip" > build.zip
-          echo '0e19f97d6060dcffe3bc3792048cec489e85723019d5f590e0ebe9df264607f5  build.zip' | sha256sum -c -
-          unzip -p build.zip '*.apk' > QuranLearn.apk
+          cp android/app/build/outputs/apk/release/app-release.apk QuranLearn.apk
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$tools/apksigner" verify QuranLearn.apk
           "$tools/aapt" dump badging QuranLearn.apk > package.txt
-          grep "^package: name='app.quranlearn.mobile'" package.txt
-          grep "^native-code:.*arm64-v8a" package.txt
+          grep "^package: name='app.quranlearn.mobile' versionCode='2' versionName='0.1.1'" package.txt
+          test "$(unzip -Z1 QuranLearn.apk | grep -ic '\.mp3$')" -ge 12
           sha256sum QuranLearn.apk > SHA256SUMS.txt
-          gh release create v0.1.0 QuranLearn.apk SHA256SUMS.txt --target "$GITHUB_SHA" --latest --title 'QuranLearn 0.1.0 · Android-Testversion' --notes 'Für Android-Geräte mit ARM64. Tippe unter Assets auf QuranLearn.apk und öffne die heruntergeladene Datei. Die App enthält zwölf Wörter, ein Quiz, lokale Wiederholungen und eine erste Grammatiklektion. Testversion mit Debug-Signatur. Noch nicht auf einem echten Gerät geprüft. Für iPhones ist diese Datei ungeeignet.'
+          gh release create v0.1.1 QuranLearn.apk SHA256SUMS.txt --target "$GITHUB_SHA" --latest --title 'QuranLearn 0.1.1 · Offline-Audio und Quizfarben' --notes 'Android ARM64 · Testversion mit Debug-Signatur. Zwölf synthetische Sprachclips sind integriert. Richtige Antworten erscheinen grün, falsche rot. Noch nicht auf einem echten Gerät geprüft.'

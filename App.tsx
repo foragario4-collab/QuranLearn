@@ -13,7 +13,59 @@ import {
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import Storage from "expo-sqlite/kv-store";
-import * as Speech from "expo-speech";
+import {
+  useAudioPlayer,
+  useAudioPlayerStatus,
+  setAudioModeAsync,
+} from "expo-audio";
+import { feedback } from "./feedback";
+const clips = [
+  require("./audio/0.mp3"),
+  require("./audio/1.mp3"),
+  require("./audio/2.mp3"),
+  require("./audio/3.mp3"),
+  require("./audio/4.mp3"),
+  require("./audio/5.mp3"),
+  require("./audio/6.mp3"),
+  require("./audio/7.mp3"),
+  require("./audio/8.mp3"),
+  require("./audio/9.mp3"),
+  require("./audio/10.mp3"),
+  require("./audio/11.mp3"),
+];
+function Pronunciation({ index, color }: { index: number; color: string }) {
+  const player = useAudioPlayer(clips[index]);
+  const status = useAudioPlayerStatus(player);
+  async function play() {
+    try {
+      await setAudioModeAsync({ playsInSilentMode: true });
+      await player.seekTo(0);
+      player.play();
+    } catch {
+      Alert.alert("Wiedergabe fehlgeschlagen", "Bitte versuche es erneut.");
+    }
+  }
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Aussprache anhören"
+      onPress={play}
+      style={({ pressed }) => ({
+        opacity: pressed ? 0.5 : 1,
+        alignSelf: "center",
+        padding: 12,
+      })}
+    >
+      <Text style={{ fontSize: 20, color }}>
+        <Ionicons
+          name={status.playing ? "volume-high" : "play-circle-outline"}
+          size={24}
+        />
+        　{data[index][3]}
+      </Text>
+    </Pressable>
+  );
+}
 import { data } from "./words";
 
 const tabs = ["Heute", "Wörter", "Lernen", "Koran", "Profil"];
@@ -314,7 +366,7 @@ export default function App() {
               )}
               {meter(known.length)}
               {note(
-                "Quelle der Häufigkeiten · Quranic Arabic Corpus, Lemmas by Frequency und Verb Concordance. Die Kurzangaben zeigen eine mögliche Bedeutung. Die Aussprache nutzt die Systemstimme.",
+                "Quelle der Häufigkeiten · Quranic Arabic Corpus, Lemmas by Frequency und Verb Concordance. Die Kurzangaben zeigen eine mögliche Bedeutung. Die Aussprache ist synthetisch und offline verfügbar.",
               )}
             </>
           )}
@@ -336,41 +388,54 @@ export default function App() {
               >
                 {data[word][0]}
               </Text>
-              <Pressable
-                onPress={() =>
-                  Speech.speak(data[word][0], {
-                    language: "ar-SA",
-                    rate: 0.8,
-                    onError: () => Alert.alert("Audio nicht verfügbar"),
-                  })
-                }
-              >
-                <Text
-                  style={{
-                    fontSize: 20,
-                    color: green,
-                    textAlign: "center",
-                    padding: 10,
-                  }}
-                >
-                  <Ionicons name="volume-high" size={21} />　{data[word][3]}
-                </Text>
-              </Pressable>
+              <Pronunciation index={word} color={green} />
               {tab === 6 ? (
                 title(data[word][1])
               ) : (
                 <>
                   {note("Was bedeutet das Wort?")}
-                  {options.map((j) =>
-                    button(
-                      (answer !== null && j === word
-                        ? "✓  "
-                        : answer === j
-                          ? "×  "
-                          : "") + data[j][1],
-                      () => respond(j),
-                    ),
-                  )}
+                  {options.map((j) => {
+                    const state = feedback(j, word, answer);
+                    const right = state === "right",
+                      wrong = state === "wrong";
+                    return (
+                      <Pressable
+                        key={j}
+                        disabled={answer !== null}
+                        accessibilityRole="button"
+                        accessibilityLabel={
+                          data[j][1] +
+                          (right ? ", richtig" : wrong ? ", falsch" : "")
+                        }
+                        onPress={() => respond(j)}
+                        style={({ pressed }) => ({
+                          padding: 18,
+                          borderRadius: 16,
+                          backgroundColor: right
+                            ? "#128044"
+                            : wrong
+                              ? "#C32D38"
+                              : soft,
+                          opacity: pressed && answer === null ? 0.75 : 1,
+                          shadowColor: right ? "#20c86b" : "#ff394b",
+                          shadowOpacity: right || wrong ? 0.4 : 0,
+                          shadowRadius: 10,
+                          shadowOffset: { width: 0, height: 2 },
+                          elevation: right || wrong ? 6 : 0,
+                        })}
+                      >
+                        <Text
+                          style={{
+                            color: right || wrong ? "white" : ink,
+                            fontWeight: "600",
+                            fontSize: 17,
+                          }}
+                        >
+                          {(right ? "✓  " : wrong ? "✕  " : "") + data[j][1]}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
                   {answer !== null &&
                     button(
                       position === queue.length - 1 ? "Ergebnis" : "Weiter",

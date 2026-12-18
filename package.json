@@ -1,7 +1,7 @@
 {
   "name": "quranlearn",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "main": "expo/AppEntry",
   "scripts": {
     "start": "expo start",
@@ -13,6 +13,7 @@
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",
     "expo": "~54.0.33",
+    "expo-audio": "~1.1.1",
     "expo-font": "~14.0.10",
     "expo-speech": "~14.0.8",
     "expo-sqlite": "~16.0.10",

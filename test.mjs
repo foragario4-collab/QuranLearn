@@ -16,3 +16,10 @@ test("review follows word across rank changes", () => {
   }
   assert.equal(update(h, "a", false, 0).a.level, 0);
 });
+import { feedback } from "./feedback.ts";
+test("feedback for unanswered, correct and incorrect choices", () => {
+  const colors = (answer) => [0, 1, 2].map((i) => feedback(i, 1, answer));
+  assert.deepEqual(colors(null), ["neutral", "neutral", "neutral"]);
+  assert.deepEqual(colors(1), ["neutral", "right", "neutral"]);
+  assert.deepEqual(colors(2), ["neutral", "right", "wrong"]);
+});

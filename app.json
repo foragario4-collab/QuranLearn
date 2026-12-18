@@ -8,13 +8,22 @@
     ],
     "userInterfaceStyle": "automatic",
     "plugins": [
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ]
     ],
     "android": {
-      "package": "app.quranlearn.mobile"
+      "package": "app.quranlearn.mobile",
+      "versionCode": 2
     },
     "ios": {
       "bundleIdentifier": "app.quranlearn.mobile"
-    }
+    },
+    "version": "0.1.1"
   }
 }
