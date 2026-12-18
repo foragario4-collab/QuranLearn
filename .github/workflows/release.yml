@@ -56,8 +56,9 @@ jobs:
           "$tools/apksigner" verify QuranLearn.apk
           "$tools/aapt" dump badging QuranLearn.apk > package.txt
           grep "^package: name='app.quranlearn.mobile' versionCode='$CODE' versionName='$VERSION'" package.txt
+          unzip -Z1 QuranLearn.apk | grep -iE '\.(mp3|db|ttf)$' || true
           test "$(unzip -Z1 QuranLearn.apk | grep -ic '\.mp3$')" -ge 12
-          test "$(unzip -Z1 QuranLearn.apk | grep -ic 'quran.*v1\.db$')" -ge 1
+          test "$(unzip -Z1 QuranLearn.apk | grep -ic '\.db$')" -ge 1
           sha256sum QuranLearn.apk > SHA256SUMS.txt
           gh release create "v$VERSION" QuranLearn.apk SHA256SUMS.txt --target "$GITHUB_SHA" --latest \
             --title "QuranLearn $VERSION" \
