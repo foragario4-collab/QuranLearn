@@ -1,0 +1,9 @@
+{
+  "expo": {
+    "name": "QuranLearn",
+    "slug": "quranlearn",
+    "platforms": ["ios", "android"],
+    "userInterfaceStyle": "automatic",
+    "plugins": ["expo-sqlite"]
+  }
+}
