@@ -29,11 +29,11 @@ Unter Profil lässt sich die tägliche GitHub-Abfrage abschalten. Die App lädt 
 
 ## Daten und Quellen
 
-Die Datenbank `assets/quran-v2.db` (SQLite) enthält Suren, Verse, Wörter, Grundformen und Vorkommen. Sie wird mit den Skripten in `tools/` erzeugt:
+Die Datenbank `assets/quran-v3.db` (SQLite) enthält Suren, Verse, Wörter, Grundformen und Vorkommen. Sie wird mit den Skripten in `tools/` erzeugt:
 
 1. In `tools/data` die Dateien `morph.txt` ([quran-morphology](https://github.com/mustafa0x/quran-morphology), Commit `8f38b39`, Datei `quran-morphology.txt`) und `de.json` und `sr.json` ([quran-api](https://github.com/fawazahmed0/quran-api), Branch `1`, `editions/deu-frankbubenheima.json` und `editions/srp-rowwadtranslati.json`) ablegen.
 2. In `tools/data` `python3 ../lemmas.py` und danach `python3 ../build_db.py` ausführen.
-3. `quran-v2.db` nach `assets/` kopieren. Bei geänderten Daten Dateinamen und `DATABASE` in `App.tsx` auf eine neue Version setzen, damit installierte Apps die neue Datenbank übernehmen.
+3. `quran-v3.db` nach `assets/` kopieren. Bei geänderten Daten Dateinamen und `DATABASE` in `App.tsx` auf eine neue Version setzen, damit installierte Apps die neue Datenbank übernehmen.
 
 - Arabischer Text, Wortgrenzen, Grundformen und Grammatik: [Quranic Arabic Corpus](https://corpus.quran.com) Morphologie 0.4 (GNU GPL), überarbeitet in *quran-morphology*.
 - Deutsche Übersetzung: Frank Bubenheim und Nadeem Elyas, König-Fahd-Komplex, bereitgestellt über [QuranEnc](https://quranenc.com/de/browse/german_bubenheim). Der Text wird unverändert wiedergegeben.

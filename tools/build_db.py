@@ -1,7 +1,7 @@
 """Erzeugt quran-v2.db (Deutsch + Serbisch) aus morph.txt, de.json, sr.json, gloss.json, gloss_sr.json, chapters.json."""
 import json, re, sqlite3, os, unicodedata, collections
 
-OUT = 'quran-v2.db'
+OUT = 'quran-v3.db'
 rows = json.load(open('lemmas.json', encoding='utf8'))
 lemma_id = {r[1]: r[0] for r in rows}
 chapters = json.load(open('chapters.json', encoding='utf8'))
@@ -100,6 +100,54 @@ for lang in L.values():
         lang[k] = dict(zip(PERS, lang[k].split()))
 
 PREPN = {'قَبْل','بَعْد','عِند','بَيْن','خَلْف','تَحْت','فَوْق','دُون','مَع','لَدَى','لَدُن','أَمام','وَراء','حَوْل','عَن','عَلَى','مِن','إِلَى','فِي','حَتَّى','قِبَل','تِلْقاء'}
+
+# --- Serbisch: Fall nach Präposition und Geschlecht für Possessivpronomen ---
+SR_CASE = {}
+for w in 'od iz do kod bez posle pre iza ispred oko osim umesto pored blizu iznad ispod protiv radi zbog sem van duž'.split(): SR_CASE[w] = 'GEN'
+for w in 'u na o po pri'.split(): SR_CASE[w] = 'LOC'
+for w in 'ka prema'.split(): SR_CASE[w] = 'LOC'
+for w in 'sa među nad pod pred između'.split(): SR_CASE[w] = 'INS'
+for w in 'za kroz'.split(): SR_CASE[w] = 'ACC'
+SR_LOC = dict(zip(PERS, 'meni nama tebi tebi vama vama vama vama vama njemu njoj njima njima njima njima njima'.split()))
+SR_FEM_CONS = {'stvar', 'reč', 'smrt', 'krv', 'ljubav', 'pomoć', 'moć', 'noć', 'vlast', 'vest', 'kći', 'so', 'glad', 'laž',
+               'čast', 'misao', 'pamet', 'blagodat', 'obest', 'svetlost', 'mladost', 'zapovest', 'korist', 'cvast', 'zver', 'ćud', 'kost', 'obuća', 'jesen', 'ravan', 'raskoš'}
+SR_MASC_A = {'sudija', 'sluga', 'vođa', 'starešina', 'kalif', 'Allah'}
+SR_FEM_PL_E = {'žene', 'glavešine', 'kože', 'pristalice', 'materice', 'tvrđave', 'postelje', 'granice', 'pastorke',
+               'košulje', 'riznice', 'ovce', 'puste', 'ptice', 'kuće', 'ruke', 'noge', 'grane', 'zvezde', 'devojke', 'sestre',
+               'kćeri', 'majke', 'tetke', 'ploče', 'lađe', 'bašte', 'reke', 'staze'}
+SR_FEM_PL = {'strasti', 'vesti', 'grudi', 'stvari', 'reči', 'noći', 'kosti', 'misli', 'zveri', 'smrti'}
+SR_MASC_PL = {'ljudi', 'očevi', 'sinovi', 'roditelji', 'prsti', 'dlanovi', 'štapovi', 'ključevi', 'mladići', 'konji',
+              'srebrnjaci', 'plodovi', 'spasioci', 'čuvari', 'krastavci', 'drugovi', 'neprijatelji', 'bogovi'}
+SR_POSS = {
+    'm': 'moj naš tvoj tvoj vaš vaš vaš vaš vaš njegov njen njihov njihov njihov njihov njihov',
+    'f': 'moja naša tvoja tvoja vaša vaša vaša vaša vaša njegova njena njihova njihova njihova njihova njihova',
+    'n': 'moje naše tvoje tvoje vaše vaše vaše vaše vaše njegovo njeno njihovo njihovo njihovo njihovo njihovo',
+    'mp': 'moji naši tvoji tvoji vaši vaši vaši vaši vaši njegovi njeni njihovi njihovi njihovi njihovi njihovi',
+    'fp': 'moje naše tvoje tvoje vaše vaše vaše vaše vaše njegove njene njihove njihove njihove njihove njihove',
+}
+SR_POSS = {g: dict(zip(PERS, v.split())) for g, v in SR_POSS.items()}
+
+def sr_gender(word, plural):
+    w = word.strip(".,;:!?()").lower()
+    if not w: return 'm'
+    if word in SR_MASC_A or w in SR_MASC_A: return 'm'
+    if w in SR_MASC_PL: return 'mp'
+    if w in SR_FEM_PL: return 'fp'
+    if w in SR_FEM_CONS: return 'f'
+    if w.endswith('a'): return 'f'           # auch sächliche Mehrzahl (leđa, usta) hat njegova
+    if w.endswith(('ost', 'est')) and w not in ('gost', 'most', 'post', 'rast', 'test'): return 'f'
+    if w.endswith('ć') : return 'f'
+    if w in SR_FEM_PL_E: return 'fp'
+    if w.endswith(('eo', 'ao')): return 'm'   # deo, udeo, posao, pakao (misao steht oben als weiblich)
+    if w.endswith(('o', 'e')): return 'n'
+    if w.endswith('i') and plural:
+        return 'fp' if w[:-1] in SR_FEM_CONS or w[:-1].endswith(('ost', 'est')) else 'mp'
+    return 'm'
+
+def sr_after_prep(per, prep):
+    case = SR_CASE.get(prep, 'GEN')
+    return {'GEN': L['sr']['OBL'], 'LOC': SR_LOC, 'INS': L['sr']['INS'], 'ACC': L['sr']['ACC']}[case][per]
+
 IYA = lemma_id.get('إِيّا')
 
 def first(g):
@@ -107,7 +155,7 @@ def first(g):
 
 def compose(segs, lang):
     T, G = L[lang], GLOSS[lang]
-    parts, info, lid, prev, main, vper, subj_done = [], [], -1, None, None, None, False
+    parts, info, lid, prev, main, vper, subj_done, mtags = [], [], -1, None, None, None, False, []
     stems = [x for x in segs if 'PREF' not in x[2] and 'SUFF' not in x[2]]
     for form, p, t in segs:
         lem = next((x[4:] for x in t if x.startswith('LEM:')), None)
@@ -122,8 +170,8 @@ def compose(segs, lang):
                 elif per:
                     subj_done = True
                     if prev == 'V' and main is not None: parts.insert(main, T['ACC'][per])
-                    elif prev == 'P': parts.append(T['OBL'][per])
-                    elif main is not None and prev == 'N': parts.insert(main, T['POSS'][per])
+                    elif prev == 'P': parts.append(sr_after_prep(per, parts[-1] if parts else '') if lang == 'sr' else T['OBL'][per])
+                    elif main is not None and prev == 'N': parts.insert(main, (SR_POSS[sr_gender(parts[main], any(x in ('MP','FP') for x in mtags))][per] if lang == 'sr' else T['POSS'][per]))
                     elif prev == 'X': parts.append(T['NOM'][per])
                     else: parts.append(T['ACC'][per])
         elif t[0] == 'PRON' and not lem:
@@ -131,9 +179,9 @@ def compose(segs, lang):
             if per:
                 if prev == 'P':
                     last = parts[-1] if parts else ''
-                    parts.append(T['ACC'][per] if last == T['ACC_AFTER'] else T['INS'][per] if last == T['INS_AFTER'] else T['OBL'][per])
+                    parts.append(sr_after_prep(per, last) if lang == 'sr' else T['ACC'][per] if last == T['ACC_AFTER'] else T['INS'][per] if last == T['INS_AFTER'] else T['OBL'][per])
                 elif prev == 'V': parts.append(T['ACC'][per])
-                elif prev == 'N': parts.append(T['POSS'][per])
+                elif prev == 'N': parts.append(T['POSS'][per] if lang != 'sr' or main is None else (SR_POSS[sr_gender(parts[main], any(x in ('MP','FP') for x in mtags))][per] if lang == 'sr' else T['POSS'][per]))
                 else: parts.append(T['NOM'][per])
                 if len(stems) == 1: info.append(T['PRON'] + ' · ' + T['PLABEL'][per])
         elif t[0] == 'INL':
@@ -143,6 +191,7 @@ def compose(segs, lang):
             if lem in lemma_id and lid < 0:
                 lid = lemma_id[lem]
                 main = len(parts)
+                mtags = t
                 if lid != IYA: parts.append(first(G[lid]))
                 else: parts.append(T['ACC'].get(next((x for x in t if x in T['NOM']), ''), '') + ' ' + T['ALONE'])
                 if p == 'V':

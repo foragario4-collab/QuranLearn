@@ -19,7 +19,7 @@ import { normalize } from "./src/text.ts";
 import { firstVersionWords, legacyWords } from "./src/legacy.ts";
 import { toCyrillic, toLatin } from "./src/script.ts";
 
-const db = new DatabaseSync("./assets/quran-v2.db", { readOnly: true });
+const db = new DatabaseSync("./assets/quran-v3.db", { readOnly: true });
 const lemmas = db.prepare("SELECT id, ar, de, sr, freq, pos, norm FROM lemmas ORDER BY id").all();
 
 test("database is complete", () => {
@@ -178,4 +178,12 @@ test("learning streak", () => {
   assert.equal(currentStreak(st, t0 + 2 * day), 2);
   assert.equal(currentStreak(st, t0 + 3 * day), 0);
   assert.equal(nextStreak(st, t0 + 4 * day).days, 1);
+});
+
+test("serbian possessives agree with the noun", () => {
+  const all = db.prepare("SELECT words FROM verses").all().flatMap((r) => JSON.parse(r.words).map((w) => w[4]));
+  const has = (x) => all.some((w) => w.includes(x));
+  for (const ok of ["njegovo znanje", "njihovo srce", "njegova ruka", "njihovi očevi", "vaše žene", "njegov deo", "njegova milost"])
+    assert.ok(has(ok), ok);
+  for (const bad of ["njegov znanje", "njihove srce", "njihovo deo", "njegov blagodat"]) assert.ok(!has(bad), bad);
 });

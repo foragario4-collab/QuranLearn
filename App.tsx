@@ -24,8 +24,8 @@ import { Training } from "./src/screens/Training.tsx";
 const ICONS = ["home", "book", "school", "reader", "person"] as const;
 
 // Neue Dateinamen bei geänderten Daten, damit Android die neue Datenbank übernimmt.
-const DATABASE = "quran-v2.db";
-const OLD_DATABASES = ["quran-v1.db"];
+const DATABASE = "quran-v3.db";
+const OLD_DATABASES = ["quran-v1.db", "quran-v2.db"];
 
 class Boundary extends React.Component<{ children: React.ReactNode; text: string }, { failed: boolean }> {
   state = { failed: false };
@@ -198,7 +198,7 @@ function Loaded() {
       <Suspense fallback={<Message />}>
         <SQLiteProvider
           databaseName={DATABASE}
-          assetSource={{ assetId: require("./assets/quran-v2.db") }}
+          assetSource={{ assetId: require("./assets/quran-v3.db") }}
           options={{ enableChangeListener: false }}
           useSuspense
         >
